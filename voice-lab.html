@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Voice lab</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+      button { font: inherit; padding: 0.5rem 1rem; margin-right: 0.5rem; }
+      pre { background: #f4f4f6; padding: 1rem; overflow-x: auto; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Voice lab (development only)</h1>
+    <p>
+      Measures Whisper speech-to-text in this browser, on this computer. Everything runs here: the models
+      load from this site, and no audio leaves the computer. The samples are fictional sentences.
+    </p>
+    <p>
+      <button id="run" type="button">Run all tests</button>
+      <button id="record" type="button">Record my voice</button>
+    </p>
+    <h2>Log</h2>
+    <pre id="log"></pre>
+    <h2>Results</h2>
+    <pre id="results"></pre>
+    <script type="module" src="/voice-lab/lab.ts"></script>
+  </body>
+</html>
