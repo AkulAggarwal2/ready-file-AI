@@ -1,0 +1,146 @@
+/* About page: the app's color tokens and shapes (styles.css), with the same
+   self-hosted fonts as ReadyFile Desk. The CSP lets this page load fonts from
+   this site only. */
+:root {
+  --font: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Literata', Georgia, 'Times New Roman', serif;
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.about-wide {
+  max-width: 46rem;
+}
+
+.about-hero {
+  padding-bottom: var(--space-4);
+}
+
+.about-lead {
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+/* A link styled as the app's button. */
+.about-cta {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.about-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) 0;
+  border-block: 1px solid var(--border);
+}
+
+.about-toc a {
+  display: inline-block;
+  padding: var(--space-2) 0;
+  color: var(--primary);
+}
+
+main > section {
+  margin-top: var(--space-6);
+}
+
+h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.about-list {
+  margin: 0 0 var(--space-3);
+  padding-left: 1.25rem;
+}
+
+.about-list li {
+  margin-bottom: var(--space-2);
+  max-width: 62ch;
+}
+
+.about-columns {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.about-columns .card {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .about-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.about-example h3 {
+  color: var(--primary-hover);
+}
+
+.about-example p {
+  margin-bottom: var(--space-3);
+}
+
+.about-contacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.about-contacts .card p {
+  margin: var(--space-1) 0 0;
+}
+
+.about-contacts a {
+  color: var(--primary);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -4rem;
+  z-index: 30;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+#about-main:focus {
+  outline: none;
+}
+
+footer.hint {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.about-resources {
+  margin: 0 auto;
+}
+
+/* The app centers its text; this page is long reading, so it stays left-aligned. */
+main,
+.card,
+.callout,
+.about-list {
+  text-align: left;
+}
+
+.about-list {
+  padding-left: 1.25rem;
+}
