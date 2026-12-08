@@ -470,12 +470,54 @@ describe('11. Questions about the person', () => {
   });
 });
 
+describe('11b. Typed incident dates', () => {
+  async function typeDate(text: string) {
+    const user = renderApp();
+    await begin(user, 'Stalking');
+    await addIncident(user, 'Sent fourteen texts in one night saying he knew where I worked and lived.');
+    await user.selectOptions(screen.getByRole('combobox', { name: copy.incident.dateLabel }), 'exact');
+    const input = screen.getByLabelText(copy.incident.exactLabel);
+    await user.click(input);
+    await user.paste(text);
+    await user.tab();
+    return user;
+  }
+
+  it.each([
+    ['October 17, 2026', 'October 17, 2026'],
+    ['08/14/2026', 'August 14, 2026'],
+    ['05/05/2026', 'May 5, 2026'],
+    ['09/14/2026', 'September 14, 2026'],
+    ['9/14/2026', 'September 14, 2026'],
+    ['2026-10-17', 'October 17, 2026'],
+  ])('reads "%s" as a full date', async (typed, shown) => {
+    const user = await typeDate(typed);
+    expect(screen.queryByText(copy.incident.dateMovedNote)).toBeNull();
+    await toQuestions(user);
+    await user.click(screen.getByRole('button', { name: copy.check.toReview }));
+    expect(summaryText()).toContain(fill(copy.summary.when, { when: shown }));
+  });
+
+  it.each(['9/14', '03/04/2026', 'September 2026', 'Around Labor Day', 'last month'])(
+    'keeps "%s" as an "about when" date and says so',
+    async (typed) => {
+      const user = await typeDate(typed);
+      expect(screen.getByText(copy.incident.dateMovedNote)).toBeInTheDocument();
+      expect(screen.getByLabelText(copy.incident.approximateLabel)).toHaveValue(typed);
+      await toQuestions(user);
+      await user.click(screen.getByRole('button', { name: copy.check.toReview }));
+      expect(summaryText()).toContain(fill(copy.summary.when, { when: typed }));
+      expect(summaryText()).not.toContain(copy.summary.dateUnknown);
+    },
+  );
+});
+
 describe('12. Numbers and pages match the form', () => {
   async function addDated(user: User, details: string, date: string) {
     await addIncident(user, details);
     const kinds = screen.getAllByRole('combobox', { name: copy.incident.dateLabel });
     await user.selectOptions(kinds[kinds.length - 1], 'exact');
-    const dates = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    const dates = screen.getAllByLabelText(copy.incident.exactLabel);
     fireEvent.change(dates[dates.length - 1], { target: { value: date } });
   }
 
