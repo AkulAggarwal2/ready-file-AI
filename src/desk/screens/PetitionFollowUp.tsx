@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEMO_MODE } from '../../config';
 import { ActivityLog, Breadcrumb, NumberedText, QuestionIcon, ScreenTitle, StatusChip } from '../components';
 import { Tooltip } from '../../ui/Tooltip';
@@ -28,10 +28,17 @@ import { useDesk } from '../state';
 import { buildStrip, tickLabel } from '../timeline';
 import { day, formatBirthDate, formatShort, formatTime, month, weekday } from '../time';
 
+// A double-click's second click lands where "Hold for follow-up" was, and sending is irreversible.
+const SEND_GUARD_MS = 500;
+
 export function PetitionFollowUp({ id }: { id: string }) {
   const { state, dispatch } = useDesk();
   const p = state.petitions.find((petition) => petition.sample.id === id);
+  // Only entries added after this screen opened are announced.
+  const openedWithEntries = useRef(p?.followUp.log.length ?? 0);
   if (!p) return null;
+  const entries = p.followUp.log;
+  const announcement = entries.length > openedWithEntries.current ? entries[entries.length - 1].text : '';
   const c = deskCopy.petition;
   const filed = filedAt(p);
 
@@ -63,6 +70,10 @@ export function PetitionFollowUp({ id }: { id: string }) {
         </p>
       </div>
 
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+
       <HoldPanel petition={p} now={state.clock} />
 
       <div className="columns">
@@ -90,18 +101,30 @@ function HoldPanel({ petition: p, now }: { petition: Petition; now: number }) {
   const running = activeHold(p);
   const id = p.sample.id;
   const hasQuestions = currentFindings(p).length > 0;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const heldAt = useRef(0);
+  // The button that was clicked unmounts when this changes, so focus would fall to the page.
+  const phase = running ? 'held' : hold?.endedAt !== undefined ? 'sent' : 'open';
+  const lastPhase = useRef(phase);
+  useEffect(() => {
+    if (lastPhase.current !== phase) heading.current?.focus();
+    lastPhase.current = phase;
+  }, [phase]);
 
   let text;
   if (running) {
     const body = running.by === 'magistrate' ? c.heldBodyAsked : c.heldBody;
     text = (
       <>
-        <h2 className="panel-title">{plural(c.heldTitle, { weekday: weekday(running.end), time: formatTime(running.end) })}</h2>
+        <h2 ref={heading} tabIndex={-1} className="panel-title">{plural(c.heldTitle, { weekday: weekday(running.end), time: formatTime(running.end) })}</h2>
         <p>{plural(body, { time: formatTime(running.start), weekday: weekday(running.start) })}</p>
         {running.by === 'magistrate' && <p>{plural(c.askedBy, { time: formatShort(running.start) })}</p>}
         <div className="button-row">
           <Tooltip text={deskCopy.tooltips.sendNow}>
-            <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: 'sendNow', id })}>
+            <button type="button" className="btn btn-primary" onClick={() => {
+                if (Date.now() - heldAt.current >= SEND_GUARD_MS) dispatch({ type: 'sendNow', id });
+              }}
+            >
               {c.sendNow}
             </button>
           </Tooltip>
@@ -118,14 +141,14 @@ function HoldPanel({ petition: p, now }: { petition: Petition; now: number }) {
   } else if (hold?.endedAt !== undefined) {
     text = (
       <>
-        <h2 className="panel-title">{c.sentTitle}</h2>
+        <h2 ref={heading} tabIndex={-1} className="panel-title">{c.sentTitle}</h2>
         <p>{plural(c.sentBody, { time: formatShort(hold.endedAt) })}</p>
       </>
     );
   } else {
     text = (
       <>
-        <h2 className="panel-title">{c.notHeldTitle}</h2>
+        <h2 ref={heading} tabIndex={-1} className="panel-title">{c.notHeldTitle}</h2>
         <p>{c.notHeldBody}</p>
         {!hasPhone(p) && <p className="meta">{c.noPhone}</p>}
         {hasPhone(p) && !hasQuestions && <p className="meta">{c.noQuestions}</p>}
@@ -135,7 +158,10 @@ function HoldPanel({ petition: p, now }: { petition: Petition; now: number }) {
               type="button"
               className="btn btn-primary"
               disabled={!hasPhone(p) || !hasQuestions}
-              onClick={() => dispatch({ type: 'hold', id })}
+              onClick={() => {
+                heldAt.current = Date.now();
+                dispatch({ type: 'hold', id });
+              }}
             >
               {c.holdButton}
             </button>
@@ -348,6 +374,7 @@ function ContactPanel({ petition: p, now }: { petition: Petition; now: number })
   // A hold that ended early sent the petition on then, not at its planned end.
   const until = hold ? (hold.endedAt ?? hold.end) : holdEndFrom(nextActionTime(now));
   const id = p.sample.id;
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const message = plural(c.messageTemplate, {
     filedWeekday: weekday(filedAt(p)),
@@ -361,6 +388,8 @@ function ContactPanel({ petition: p, now }: { petition: Petition; now: number })
       return;
     }
     dispatch({ type: 'logCall', id, result });
+    // The save button unmounts with the form.
+    heading.current?.focus();
     setCalling(false);
     setResult(null);
     setError('');
@@ -368,7 +397,7 @@ function ContactPanel({ petition: p, now }: { petition: Petition; now: number })
 
   return (
     <section className="panel" aria-labelledby="contact-title">
-      <h2 id="contact-title" className="panel-title">
+      <h2 id="contact-title" ref={heading} tabIndex={-1} className="panel-title">
         {c.title}
       </h2>
       <dl className="fields fields-stacked">
@@ -452,7 +481,7 @@ function ContactPanel({ petition: p, now }: { petition: Petition; now: number })
               ) : (
                 <fieldset className="call-form">
                   <legend>{c.callLegend}</legend>
-                  {!inCallTimes(p, now) && <p className="time-warning">{c.outsideCallTimes}</p>}
+                  {!inCallTimes(p, now) && <p className="time-warning" role="alert">{c.outsideCallTimes}</p>}
                   {(Object.keys(c.callResults) as CallResult[]).map((key) => (
                     <label key={key} className="radio-label">
                       <input
