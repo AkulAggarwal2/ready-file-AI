@@ -1,0 +1,86 @@
+{
+  "skipLink": "Skip to the page",
+  "brand": "ReadyFile",
+  "eyebrow": "A law school class project",
+  "heading": "Get your protection order papers ready before you file",
+  "lead": "ReadyFile helps a person in Indiana get a stalking or harassment protection order petition ready. It asks the questions a court protective order specialist would ask, before the papers are filed.",
+  "start": "Open ReadyFile",
+  "startNote": "Nothing you type is saved. Quick exit is on every screen.",
+  "toc": "On this page",
+  "sections": {
+    "what": {
+      "id": "what",
+      "heading": "What ReadyFile is",
+      "paragraphs": [
+        "A protection order is a court order that tells one person to stay away from another. To ask for one, you fill out a petition. The petition tells the judge what happened.",
+        "ReadyFile helps you tell that story clearly. You write it in your own words. ReadyFile helps you split it into separate incidents, each with a date, a place, and what happened. Then it asks plain questions about anything that may be missing. You decide what to add. You can always keep going as is."
+      ]
+    },
+    "why": {
+      "id": "why",
+      "heading": "Why it matters",
+      "paragraphs": [
+        "In some counties, such as Allen County, a protective order specialist helps people fill out the forms in person. The specialist is court staff, not a lawyer. They give technical help, not legal advice. They notice gaps, like a stalking petition that lists only one incident.",
+        "Most Indiana counties do not have a specialist. When you file online, nothing checks the petition for gaps. A judge then reads whatever was sent, and an incomplete petition can be denied."
+      ],
+      "exampleHeading": "An example: Lena",
+      "exampleNote": "Lena is a made-up person, used to show the problem.",
+      "example": [
+        "Lena files online on a Sunday night. She picks stalking and describes one incident: the night someone pulled at her screen door.",
+        "Nothing online asks if there were other times. The petition lists one incident, and a judge can deny it.",
+        "At a court counter, a specialist would ask, \"Are there other times?\" Lena would remember earlier incidents and add them.",
+        "ReadyFile asks that question before she files."
+      ]
+    },
+    "does": {
+      "id": "does",
+      "heading": "What it does and what it does not do",
+      "doesHeading": "It does",
+      "does": [
+        "Helps you list each incident in order.",
+        "Asks plain questions about gaps, such as a missing date or place.",
+        "Explains legal words in simple terms.",
+        "Fills in Indiana's official court forms so you can print them.",
+        "Makes a plain summary you can copy or print."
+      ],
+      "doesNotHeading": "It does not",
+      "doesNot": [
+        "File anything with a court.",
+        "Give legal advice, or say if a judge will grant an order.",
+        "Save your story. When you close the page or press Quick exit, it is gone.",
+        "Ask you to make an account, or send your words anywhere."
+      ]
+    },
+    "forms": {
+      "id": "forms",
+      "heading": "The court forms",
+      "paragraphs": [
+        "Indiana uses one set of protection order forms in all 92 counties. The state requires them, so every court accepts the same forms. ReadyFile prints your answers on those official forms. It does not make its own version.",
+        "The state also runs an online service for filing protection orders. ReadyFile does not replace it. The printed forms are for filing on paper, or for sitting down with an advocate. The summary and the questions can help with either way of filing.",
+        "ReadyFile fills in the forms. Only you can sign them, and only a court can accept them."
+      ]
+    },
+    "help": {
+      "id": "help",
+      "heading": "Where to get help",
+      "intro": "These are free. An advocate can talk with you about safety and about protection orders.",
+      "none": "The list of contacts is not ready yet."
+    },
+    "built": {
+      "id": "built",
+      "heading": "Who built it, and the ground rules",
+      "paragraphs": [
+        "ReadyFile is a prototype made in a law school class. It has not been reviewed for real use. Everything in it, including every sample story, is made up. Do not type real names, dates, or details into a copy you find online."
+      ],
+      "rulesHeading": "The ground rules",
+      "rules": [
+        "Legal information only. ReadyFile never tells you what to do.",
+        "You can always keep going. Nothing blocks you or hides the option to continue.",
+        "Your safety comes first. Nothing is saved, there are no trackers, and the page makes no requests to other sites.",
+        "Help from an advocate is one tap away on every screen."
+      ]
+    }
+  },
+  "closing": "Ready to start?",
+  "footerNote": "A law school class prototype. Fictional data only. Not legal advice."
+}
