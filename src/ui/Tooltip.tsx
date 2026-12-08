@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type ReactElement,
 } from 'react';
+import { markEscapeHandled } from './escapeHandled';
 
 const SHOW_DELAY = 400;
 const HIDE_DELAY = 150;
@@ -103,7 +104,9 @@ export function Tooltip({ text, labels = false, children }: Props) {
     }
 
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') hide();
+      if (event.key !== 'Escape') return;
+      markEscapeHandled(event);
+      hide();
     }
 
     place();

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { copy } from '../content';
 import { useAppState } from '../state/AppStateProvider';
+import { wasEscapeHandled } from '../ui/escapeHandled';
 import { leaveSite } from './leaveSite';
 
 // Two presses of Escape this close together also leave the site.
@@ -20,6 +21,8 @@ export function QuickExit() {
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.repeat) return;
+      // This Escape closed a definition, so it doesn't count toward leaving.
+      if (wasEscapeHandled(event)) return;
       const now = Date.now();
       if (now - lastEscape <= DOUBLE_ESCAPE_MS) exit();
       lastEscape = now;
