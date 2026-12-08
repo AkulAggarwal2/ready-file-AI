@@ -184,6 +184,7 @@
       "sex-grooming": "Contacted a child again and again to prepare them for sexual activity (sex grooming)"
     },
     "presentLabel": "Who was there?",
+    "presentHintRemote": "Anyone who saw it, heard it, or was on the call or chat. If no one else, you can leave this blank.",
     "presentHint": "List everyone who was there. The court's form asks you to include your own name if you were there.",
     "firsthandLabel": "Did you see or hear this yourself?",
     "firsthandOptions": {

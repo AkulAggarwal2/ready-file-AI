@@ -243,7 +243,7 @@ export function IncidentFields({ incident }: { incident: Incident }) {
         <div>
           <label htmlFor={presentId(id)}>{c.presentLabel}</label>
           <p id={`${id}-present-hint`} className="hint">
-            {c.presentHint}
+            {incident.how === 'online' || incident.how === 'phone-or-text' ? c.presentHintRemote : c.presentHint}
           </p>
           <textarea
             id={presentId(id)}

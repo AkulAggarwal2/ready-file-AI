@@ -66,6 +66,30 @@
       "verified": false
     },
     {
+      "id": "temporary-restraining-order",
+      "term": "Temporary restraining order",
+      "matches": ["temporary restraining order", "temporary restraining orders"],
+      "definition": "A short-term order a judge can make quickly, before the other person has a chance to answer. It lasts until a hearing, when the judge decides what happens next.",
+      "source": "Ind. Code 34-26-6 (workplace violence)",
+      "verified": false
+    },
+    {
+      "id": "order-to-show-cause",
+      "term": "Order to Show Cause",
+      "matches": ["order to show cause"],
+      "definition": "A court paper that tells a person to come to a hearing and explain why the judge should not make an order against them. The court sets the date.",
+      "source": "Ind. Code 34-26-6 (workplace violence)",
+      "verified": false
+    },
+    {
+      "id": "irreparable-harm",
+      "term": "Irreparable harm",
+      "matches": ["irreparable harm"],
+      "definition": "Harm that money or a later court order cannot fix. The court asks about it when deciding whether to act before a hearing.",
+      "source": "Ind. Code 34-26-6 (workplace violence)",
+      "verified": false
+    },
+    {
       "id": "affidavit",
       "term": "Affidavit",
       "matches": ["signed statement", "sworn statement", "affidavit", "affidavits"],
