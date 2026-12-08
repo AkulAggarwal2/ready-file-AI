@@ -149,6 +149,12 @@
     },
     "evidenceLabel": "Proof you have (optional)",
     "evidenceHint": "For example: screenshots, photos, or a police report. Bring these to court.",
+    "logSplit": {
+      "note": "This looks like {n} separate times",
+      "detail": "Each one starts with a date. You can split them into separate incidents, so each time has its own date. Nothing is lost, and you can check each one afterward. You can also merge or delete any of them.",
+      "split": "Split into {n} incidents",
+      "keep": "Keep as one"
+    },
     "merge": "Merge with next",
     "delete": "Delete",
     "deleteQuestion": "Delete this incident?",
@@ -307,6 +313,7 @@
     "added": "Added a new incident. You now have {count}.",
     "deleted": "Incident deleted. You now have {count}. Undo is available for a few seconds.",
     "merged": "Incidents merged. You now have {count}. Undo is available for a few seconds.",
+    "split": "Incident split. You now have {count}. You can merge or delete any of them.",
     "moved": "Incident moved to place {position} of {count}.",
     "undone": "Done. Your change was undone. You now have {count}.",
     "expanded": "Editing incident {n}.",

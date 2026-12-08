@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ACTS, CHILD_ACTS, isDateInFuture, YES_NO_UNKNOWN, type Act, type Firsthand } from '../checker';
-import { copyFor } from '../content';
-import { HOW_OPTIONS, type HowItHappened, type Incident, type IncidentDate } from '../organizer';
+import { copyFor, fill } from '../content';
+import { findLogEntries, HOW_OPTIONS, type HowItHappened, type Incident, type IncidentDate } from '../organizer';
 import { parseExactDate } from '../organizer/ManualExtractor';
 import { todayIso } from '../state/findings';
 import { useAppState } from '../state/AppStateProvider';
@@ -93,6 +93,9 @@ export function IncidentFields({ incident }: { incident: Incident }) {
   const acts: readonly Act[] = variant === 'child' ? CHILD_ACTS : ACTS;
 
   const [dateMoved, setDateMoved] = useState(false);
+  const [keepAsOne, setKeepAsOne] = useState(false);
+  // Only offered; nothing is split unless she chooses it.
+  const logEntries = keepAsOne ? null : findLogEntries(incident.description);
   const update = (changes: Partial<Incident>) => dispatch({ type: 'updateIncident', id, changes });
   const today = todayIso();
   const inFuture = isDateInFuture(date, today);
@@ -193,6 +196,26 @@ export function IncidentFields({ incident }: { incident: Incident }) {
         value={incident.description}
         onChange={(e) => update({ description: e.target.value })}
       />
+      {logEntries && (
+        <div className="callout" role="group" aria-label={fill(c.logSplit.note, { n: logEntries.length })}>
+          <p>
+            <strong>{fill(c.logSplit.note, { n: logEntries.length })}</strong>
+          </p>
+          <p>{c.logSplit.detail}</p>
+          <div className="button-row equal">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => dispatch({ type: 'splitIncident', id, entries: logEntries })}
+            >
+              {fill(c.logSplit.split, { n: logEntries.length })}
+            </button>
+            <button type="button" className="btn" onClick={() => setKeepAsOne(true)}>
+              {c.logSplit.keep}
+            </button>
+          </div>
+        </div>
+      )}
 
       <fieldset aria-describedby={`${id}-acts-hint`}>
         <legend>{c.actsLegend}</legend>
