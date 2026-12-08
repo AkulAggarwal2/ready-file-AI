@@ -55,6 +55,8 @@ describe('routing.json', () => {
     [['employer', 'yes', 'threat', 'yes', 'no', 'modify'], ['WV-0107', 'WV-0103']],
     [['employer', 'no'], []],
     [['employer', 'yes', 'threat', 'yes', 'yes'], []],
+    [['me', 'new', 'not-sure'], ['PO-0100', 'PO-0104', 'PNW-0102', 'COVER']],
+    [['child', 'new', 'parent', 'not-sure'], ['PO-0101', 'PO-0104', 'PNW-0102', 'COVER']],
     [['respondent', 'po'], ['PO-0107']],
     [['respondent', 'wv'], ['WV-0104', 'WV-0105']],
   ])('%j leads to %j', (path, packet) => {

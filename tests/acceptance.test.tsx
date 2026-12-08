@@ -713,6 +713,23 @@ describe('15. Your situation picks the court forms', () => {
     expect(screen.queryByRole('button', { name: copy.route.back })).toBeNull();
   });
 
+  it('gives a person who was served a next step instead of a dead end', async () => {
+    const user = renderApp();
+    await choose(user, 'Someone asked the court for an order against me', 'A Notice to Appear at a hearing');
+    expect(screen.getByRole('heading', { level: 1, name: 'A Notice to Appear' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: copy.route.infoNextHeading })).toBeInTheDocument();
+    expect(screen.getByText(sentence(copy.route.infoNext))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: copy.route.startOver }));
+    expect(screen.getByRole('radio', { name: 'Me' })).not.toBeChecked();
+  });
+
+  it('lets a person who is not sure where it happened continue', async () => {
+    const user = renderApp();
+    await choose(user, 'Me', 'Ask for a new protection order', "I'm not sure");
+    expect(screen.queryByText(copy.route.chooseOne)).toBeNull();
+    expect(screen.getByRole('button', { name: copy.route.toPetition })).toBeInTheDocument();
+  });
+
   it('explains that a no contact order comes from a criminal case', async () => {
     const user = renderApp();
     await choose(user, 'Me', 'I want a no contact order in a criminal case');

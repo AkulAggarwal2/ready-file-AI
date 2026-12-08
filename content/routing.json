@@ -87,6 +87,11 @@
           "id": "elsewhere",
           "label": "Somewhere else, or many places",
           "outcome": "adult-new"
+        },
+        {
+          "id": "not-sure",
+          "label": "I'm not sure",
+          "outcome": "adult-new"
         }
       ]
     },
@@ -159,6 +164,11 @@
         {
           "id": "elsewhere",
           "label": "Somewhere else, or many places",
+          "outcome": "child-new"
+        },
+        {
+          "id": "not-sure",
+          "label": "I'm not sure",
           "outcome": "child-new"
         }
       ]
