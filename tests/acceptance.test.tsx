@@ -795,6 +795,12 @@ describe('15. Your situation picks the court forms', () => {
     expect(screen.getByRole('button', { name: copy.route.toPetition })).toBeInTheDocument();
   });
 
+  it('says on the forms list that the story comes next and nothing is filed', async () => {
+    const user = renderApp();
+    await choose(user, 'Me', 'Ask for a new protection order', "I'm not sure");
+    expect(screen.getByText(sentence(copy.route.petitionNext))).toBeInTheDocument();
+  });
+
   it('explains that a no contact order comes from a criminal case', async () => {
     const user = renderApp();
     await choose(user, 'Me', 'I want a no contact order in a criminal case');
