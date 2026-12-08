@@ -1,21 +1,19 @@
 import { CHILD_ACTS, type Act, type Ground, type Relationship, type YesNoUnknown } from '../checker';
 import { copy as adultCopy, copyFor, fill, safetyQuestions, type SafetyAnswer, type Variant } from '../content';
 import type { Incident } from '../organizer';
-
-const exactDate = (incident: Incident) =>
-  incident.date.kind === 'exact' && incident.date.value ? incident.date.value : null;
+import { incidentTime, inDateOrder } from '../organizer/incidentOrder';
 
 /**
- * Splits incidents into those with an exact date (oldest to newest) and the
- * rest, which keep the order she gave, because "early March" cannot be placed
- * exactly.
+ * Splits incidents into those whose date can be placed (oldest to newest,
+ * rough dates like "early March 2026" included) and the rest, like "last
+ * week" or no date, which keep the order she gave.
  */
 export function partitionByDate(incidents: Incident[]): { dated: Incident[]; undated: Incident[] } {
-  const dated = incidents
-    .filter((incident) => exactDate(incident))
-    .sort((a, b) => exactDate(a)!.localeCompare(exactDate(b)!));
-  const undated = incidents.filter((incident) => !exactDate(incident));
-  return { dated, undated };
+  const ordered = inDateOrder(incidents);
+  return {
+    dated: ordered.filter((incident) => incidentTime(incident) !== null),
+    undated: ordered.filter((incident) => incidentTime(incident) === null),
+  };
 }
 
 /** A date she typed as 2025-03-14, written for people: March 14, 2025. */
@@ -69,7 +67,7 @@ export interface SummarySection {
 /**
  * The summary in the order of the court's petition (PO-0100): how she knows
  * the person (question 2) after the grounds she checked (question 1), what the person did (question 7), then each
- * incident with the details question 8 asks for, in the order of her list.
+ * incident with the details question 8 asks for, oldest first like the court form.
  * Empty details are left out. Her safety answers come last.
  */
 export function summarySections(
@@ -107,8 +105,8 @@ export function summarySections(
     });
   }
 
-  // Her list order, so each incident has the same number on every step.
-  incidents.forEach((incident, index) => {
+  // Oldest first, so each incident has the same number as on the court form.
+  inDateOrder(incidents).forEach((incident, index) => {
     const lines = [fill(s.when, { when: describeDate(incident) })];
     if (incident.place.trim()) lines.push(fill(s.place, { place: incident.place.trim() }));
     if (incident.how !== 'unknown') lines.push(fill(s.how, { how: copy.incident.how[incident.how] }));

@@ -521,7 +521,7 @@ describe('12. Numbers and pages match the form', () => {
     fireEvent.change(dates[dates.length - 1], { target: { value: date } });
   }
 
-  it('keeps her order and numbers everywhere, and asks once if full dates are out of order', async () => {
+  it('keeps her order on the Incidents and Questions steps, puts the summary oldest first, and asks once if full dates are out of order', async () => {
     const user = renderApp();
     await begin(user, 'Stalking');
     await addDated(user, 'Sent fourteen texts in one night saying he knew where I worked and lived.', '2026-10-02');
@@ -539,12 +539,13 @@ describe('12. Numbers and pages match the form', () => {
     await user.click(screen.getByRole('button', { name: copy.check.addMore }));
     expect(screen.getByRole('heading', { level: 1, name: copy.organize.heading })).toHaveFocus();
 
-    // The summary keeps her order and numbers, with readable dates.
+    // The summary is oldest first, numbered like the court form, with readable dates.
     await toQuestions(user);
     await user.click(screen.getByRole('button', { name: copy.check.toReview }));
     const text = summaryText();
-    expect(text.indexOf('fourteen texts')).toBeLessThan(text.indexOf('screen door'));
-    expect(text.indexOf(fill(copy.summary.incident, { n: 2 }))).toBeLessThan(text.indexOf('screen door'));
+    expect(text.indexOf('screen door')).toBeLessThan(text.indexOf('fourteen texts'));
+    expect(text.indexOf(fill(copy.summary.incident, { n: 1 }))).toBeLessThan(text.indexOf('screen door'));
+    expect(text.indexOf(fill(copy.summary.incident, { n: 2 }))).toBeLessThan(text.indexOf('fourteen texts'));
     expect(text).toContain(fill(copy.summary.when, { when: 'September 14, 2026' }));
   });
 

@@ -211,7 +211,7 @@
   "review": {
     "heading": "Review your incidents",
     "notFiling": "This tool does not file your petition. To file, copy this summary into the court's online form, or print it.",
-    "order": "Here, incidents with a full date (day, month, and year) are shown first, from oldest to newest, and the others after. Your summary keeps the order of your list.",
+    "order": "Here, incidents with a date are shown from oldest to newest, and the others after. Your summary and the court form use the same order.",
     "summaryLabel": "Your summary",
     "copy": "Copy summary",
     "copied": "Copied.",
@@ -291,8 +291,8 @@
   },
   "timeline": {
     "heading": "Timeline",
-    "dated": "With a full date",
-    "undated": "Without a full date",
+    "dated": "With a date",
+    "undated": "Without a date",
     "empty": "Incidents will show here once you add them.",
     "incident": "Incident {n}"
   },
