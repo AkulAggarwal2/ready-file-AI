@@ -12,9 +12,9 @@ import { Glossed } from '../ui/Term';
 export function ReviewStep() {
   const { state, dispatch } = useAppState();
   const [copyStatus, setCopyStatus] = useState('');
-  const c = copy.review;
   const { grounds } = state;
   const variant = useVariant();
+  const c = copyFor(variant).review;
   const sections = summarySections(grounds, state.incidents, state.story, state.relationship, state, state.safetyAnswers, variant);
   const summary = summaryText(sections);
 

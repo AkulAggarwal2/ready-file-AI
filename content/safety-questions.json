@@ -1,5 +1,5 @@
 {
-  "_note": "Optional safety questions from the Petition Review Flags design. ReadyFile asks them on the Questions step. Desk shows a \"yes\" as a staff flag (staffLabel). The team must verify the wording.",
+  "_note": "Optional safety questions from the Petition Review Flags design. ReadyFile asks them on the Questions step. Desk shows a \"yes\" as a staff flag (staffLabel). The team must verify the wording. childQuestion, when present, is what a parent or next friend filing for a child sees instead of question.",
   "questions": [
     {
       "id": "recent",
@@ -11,6 +11,7 @@
     {
       "id": "threat",
       "question": "Has the person threatened to kill you or someone close to you?",
+      "childQuestion": "Has the person threatened to kill the child or someone close to the child?",
       "staffLabel": "Threat to kill",
       "sourceCitation": "Petition Review Flags design (CS4535 Team 4). TODO: team to supply source",
       "verified": false
@@ -25,6 +26,7 @@
     {
       "id": "choke",
       "question": "Has the person ever choked or strangled you?",
+      "childQuestion": "Has the person ever choked or strangled the child?",
       "staffLabel": "Strangulation",
       "sourceCitation": "Petition Review Flags design (CS4535 Team 4). TODO: team to supply source",
       "verified": false
@@ -32,6 +34,7 @@
     {
       "id": "kids",
       "question": "Are children at risk?",
+      "childQuestion": "Are other children at risk?",
       "staffLabel": "Children at risk",
       "sourceCitation": "Petition Review Flags design (CS4535 Team 4). TODO: team to supply source",
       "verified": false
@@ -39,6 +42,7 @@
     {
       "id": "release",
       "question": "Is the person about to be released or likely to contact you soon?",
+      "childQuestion": "Is the person about to be released or likely to contact the child soon?",
       "staffLabel": "Upcoming contact",
       "sourceCitation": "Petition Review Flags design (CS4535 Team 4). TODO: team to supply source",
       "verified": false

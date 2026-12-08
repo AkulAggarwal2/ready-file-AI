@@ -1,5 +1,5 @@
 import { CHILD_ACTS, type Act, type Ground, type Relationship, type YesNoUnknown } from '../checker';
-import { copy as adultCopy, copyFor, fill, safetyQuestions, type SafetyAnswer, type Variant } from '../content';
+import { copy as adultCopy, copyFor, fill, questionText, safetyQuestions, type SafetyAnswer, type Variant } from '../content';
 import type { Incident } from '../organizer';
 import { incidentTime, inDateOrder } from '../organizer/incidentOrder';
 
@@ -33,10 +33,10 @@ export function describeDate(incident: Incident): string {
 }
 
 /** The safety questions she answered, in question order, as "question answer" lines. */
-export function safetyLines(answers: Record<string, SafetyAnswer>): string[] {
+export function safetyLines(answers: Record<string, SafetyAnswer>, variant: Variant = 'adult'): string[] {
   return safetyQuestions
     .filter((q) => answers[q.id])
-    .map((q) => fill(adultCopy.summary.safetyAnswer, { question: q.question, answer: adultCopy.safety.answers[answers[q.id]] }));
+    .map((q) => fill(adultCopy.summary.safetyAnswer, { question: questionText(q, variant), answer: adultCopy.safety.answers[answers[q.id]] }));
 }
 
 /** How many incidents fit in question 8 of the petition (PO-0100). */
@@ -133,7 +133,7 @@ export function summarySections(
   // Her own words come after the dated incidents.
   if (story.trim()) sections.push({ heading: s.story, lines: [], text: story.trim() });
 
-  const safety = safetyLines(safetyAnswers);
+  const safety = safetyLines(safetyAnswers, variant);
   if (safety.length > 0) sections.push({ heading: s.safety, lines: safety });
 
   return sections;
