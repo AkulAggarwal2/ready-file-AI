@@ -189,6 +189,28 @@ describe('4. Quick exit', () => {
     expect(leaveSite).toHaveBeenCalledWith(copy.quickExit.url);
     expect(screen.getByRole('heading', { level: 1, name: copy.route.heading })).toBeInTheDocument();
   });
+
+  it('does not count an Escape that closes a definition, but still leaves on the next two', async () => {
+    const user = renderApp();
+    const term = screen.getByRole('button', { name: 'protection order' });
+    await user.click(term);
+    expect(term).toHaveAttribute('aria-expanded', 'true');
+
+    // The first Escape closes the definition, the second is the first one that counts.
+    await user.keyboard('{Escape}{Escape}');
+    expect(term).toHaveAttribute('aria-expanded', 'false');
+    expect(leaveSite).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(leaveSite).toHaveBeenCalledWith(copy.quickExit.url);
+  });
+
+  it('leaves right away on one press of the button even with a definition open', async () => {
+    const user = renderApp();
+    await user.click(screen.getByRole('button', { name: 'protection order' }));
+    await user.click(screen.getByRole('button', { name: copy.quickExit.label }));
+    expect(leaveSite).toHaveBeenCalledWith(copy.quickExit.url);
+  });
 });
 
 describe('5. Timeout', () => {
