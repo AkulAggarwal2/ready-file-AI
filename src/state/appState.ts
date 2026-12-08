@@ -2,7 +2,7 @@ import { CHILD_RELATIONSHIPS, RELATIONSHIPS, type Ground, type Relationship, typ
 import { copy, fill, type SafetyAnswer } from '../content';
 import type { Answer, Answers } from '../forms/questionnaire';
 import { currentOutcome, type RouteAnswer } from '../forms/routing';
-import { createIncident, mergeIncidents, type Incident, type IncidentFields } from '../organizer';
+import { createIncident, mergeIncidents, type Incident, type IncidentFields, type LogEntry } from '../organizer';
 
 // All state lives in memory only (section 8). Nothing here is ever written to
 // browser storage, cookies, or a server.
@@ -118,6 +118,7 @@ export type Action =
   | { type: 'addIncident' }
   | { type: 'deleteIncident'; id: string }
   | { type: 'mergeWithNext'; id: string }
+  | { type: 'splitIncident'; id: string; entries: LogEntry[] }
   | { type: 'moveIncident'; id: string; direction: 'up' | 'down' }
   | { type: 'reorderIncident'; id: string; toIndex: number }
   | { type: 'toggleIncident'; id: string }
@@ -285,6 +286,26 @@ export function reducer(state: AppState, action: Action): AppState {
           replaceId: first.id,
           focusId: action.id,
         },
+      };
+    }
+    case 'splitIncident': {
+      // The first entry stays in her incident, so its other answers stay with it.
+      // The rest are new incidents with only their own words and date.
+      const index = state.incidents.findIndex((incident) => incident.id === action.id);
+      if (index === -1 || action.entries.length < 2) return state;
+      const [first, ...rest] = action.entries;
+      const incidents = [...state.incidents];
+      incidents.splice(
+        index,
+        1,
+        { ...state.incidents[index], description: first.text, date: first.date },
+        ...rest.map((entry) => createIncident({ description: entry.text, date: entry.date })),
+      );
+      return {
+        ...state,
+        incidents,
+        focusTarget: headingId(action.id),
+        announcement: fill(copy.announce.split, { count: incidents.length }),
       };
     }
     case 'moveIncident': {
