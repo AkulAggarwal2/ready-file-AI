@@ -86,7 +86,9 @@
   },
   "story": {
     "heading": "Your story",
-    "intro": "Now write what happened in your own words. You can write about what led up to these times and how it affected you. This part is optional. You do not have to repeat the dates.",
+    "intro": "Use this part for the background: what led up to these times and how it affected you. What happened each time goes in your incidents, so the court can read each one on its own. This part is optional.",
+    "noIncidentNote": "You wrote a story, but none of your incidents has a description yet. What happened each time can go in an incident, so you can review and edit it.",
+    "noIncidentButton": "Go to incidents",
     "label": "Your story in your own words",
     "hint": "Write as much or as little as you want.",
     "back": "Back to incidents",
@@ -112,7 +114,7 @@
   },
   "organize": {
     "heading": "Add your incidents",
-    "intro": "An incident is one time something happened. Add each one with the date, if you know it. Short notes are fine.",
+    "intro": "An incident is one time something happened. Put what happened here, one incident for each time, with the date if you know it. Short notes are fine. If you are not sure how to split it up, one incident is okay. You can add more later.",
     "empty": "There are no incidents yet. You can add one below.",
     "add": "Add an incident",
     "back": "Back",
