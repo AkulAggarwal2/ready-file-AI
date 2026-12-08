@@ -130,6 +130,8 @@
       "unknown": "I don't remember"
     },
     "exactLabel": "Date",
+    "exactHint": "For example: 9/14/2026 or September 14, 2026. If you only know part of the date, type it anyway.",
+    "dateMovedNote": "We could not read that as a full date, so we kept your words under \"About when\". You can change them here.",
     "approximateLabel": "About when",
     "approximateHint": "For example: early March, or the week before Thanksgiving.",
     "placeLabel": "Where did it happen?",

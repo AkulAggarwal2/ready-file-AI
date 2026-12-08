@@ -43,7 +43,8 @@ function toIsoDate(year: number, month: number, day: number): string | null {
 }
 
 /** Reads an exact date when the phrase has a full year; otherwise null. */
-function parseExactDate(phrase: string): string | null {
+export function parseExactDate(typed: string): string | null {
+  const phrase = typed.trim();
   let m = phrase.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (m) return toIsoDate(+m[1], +m[2], +m[3]);
 
