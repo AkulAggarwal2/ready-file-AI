@@ -107,6 +107,8 @@ export type Action =
   | { type: 'setAnswer'; id: string; value: Answer }
   | { type: 'setFormSection'; index: number }
   | { type: 'begin'; grounds: Ground[]; relationship: Relationship | null }
+  // Keeps her Start answers when she leaves that screen without pressing its button.
+  | { type: 'setStartAnswers'; grounds: Ground[]; relationship: Relationship | null }
   | { type: 'goTo'; step: Step }
   | { type: 'setStory'; story: string }
   | { type: 'setPersonDetails'; changes: PersonDetails }
@@ -202,6 +204,8 @@ export function reducer(state: AppState, action: Action): AppState {
         // Set only by "Add more", so she keeps the way back to her question.
         returnQuestion: state.returnQuestion,
       };
+    case 'setStartAnswers':
+      return { ...state, grounds: action.grounds, relationship: action.relationship };
     case 'goTo':
       return { ...state, step: action.step, returnTo: null, returnQuestion: null, undo: null };
     case 'backToQuestion':

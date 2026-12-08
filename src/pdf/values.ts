@@ -196,6 +196,7 @@ export function po0100Values(input: PacketInput): FormValues {
       values[`q8.${n}.place`] = incident.place.trim();
       values[`q8.${n}.description`] = incident.description.trim();
       values[`q8.${n}.present`] = incident.present.trim();
+      continuable[`q8.${n}.date`] = { label: '8a', heading: `Incident #${n}: date (continued)` };
       continuable[`q8.${n}.place`] = { label: '8a', heading: `Incident #${n}: place (continued)` };
       continuable[`q8.${n}.description`] = { label: '8a', heading: `Incident #${n}: description (continued)` };
       continuable[`q8.${n}.present`] = { label: '8a', heading: `Incident #${n}: people present (continued)` };

@@ -35,6 +35,17 @@ export function StartStep() {
     dispatch({ type: 'focusHandled' });
   }, [state.focusTarget, dispatch]);
 
+  // Saved as she goes, so jumping to another step from the step bar keeps what she checked.
+  function save(nextGrounds: Ground[], nextRelationship: Relationship | null) {
+    setGrounds(nextGrounds);
+    setRelationship(nextRelationship);
+    dispatch({
+      type: 'setStartAnswers',
+      grounds: groundList.filter((g) => nextGrounds.includes(g)),
+      relationship: nextRelationship,
+    });
+  }
+
   function begin(event: FormEvent) {
     event.preventDefault();
     // Never blocks: with nothing checked, she continues as not sure.
@@ -66,7 +77,7 @@ export function StartStep() {
                 value={ground}
                 checked={grounds.includes(ground)}
                 onChange={(e) =>
-                  setGrounds(e.target.checked ? [...grounds, ground] : grounds.filter((g) => g !== ground))
+                  save(e.target.checked ? [...grounds, ground] : grounds.filter((g) => g !== ground), relationship)
                 }
               />
               {copy.start.grounds[ground]}
@@ -84,7 +95,7 @@ export function StartStep() {
         id={RELATIONSHIP_ID}
         aria-describedby="relationship-hint"
         value={relationship ?? ''}
-        onChange={(e) => setRelationship((e.target.value || null) as Relationship | null)}
+        onChange={(e) => save(grounds, (e.target.value || null) as Relationship | null)}
       >
         <option value="">{r['']}</option>
         {relationshipList.map((value) => (

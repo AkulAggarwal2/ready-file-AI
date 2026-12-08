@@ -960,6 +960,12 @@ describe('18. Forms for an existing order', () => {
     expect(screen.getByRole('textbox', { name: 'Case number' })).toBeInTheDocument();
   });
 
+  it('says on the route screen that the form is not filed for her', async () => {
+    const user = renderApp();
+    await choose(user, 'Me', 'I already have a protection order', 'An Indiana court', 'Make the order last longer');
+    expect(screen.getByText(sentence(copy.route.formNext))).toBeInTheDocument();
+  });
+
   it('shows "How did the person break the order?" only when it was broken', async () => {
     const user = renderApp();
     await choose(user, 'Me', 'I already have a protection order', 'An Indiana court', 'Make the order last longer');

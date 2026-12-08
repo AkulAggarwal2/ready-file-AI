@@ -153,6 +153,12 @@ function RouteResult({ outcome }: { outcome: RouteOutcome }) {
         </p>
       )}
 
+      {outcome.flow === 'form' && (
+        <p className="note">
+          <Glossed text={c.formNext} />
+        </p>
+      )}
+
       {outcome.flow === 'forms' && <p className="note">
           <Glossed text={c.notFilledYet} />
         </p>}
