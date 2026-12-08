@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CHILD_RELATIONSHIPS, RELATIONSHIPS, type Ground, type Relationship } from '../checker';
-import { IDLE_TIMEOUT_MS } from '../config';
-import { copyFor, fill } from '../content';
+import { copyFor } from '../content';
+import { SafetyNote } from '../safety/SafetyNote';
 import { useAppState } from '../state/AppStateProvider';
 import { useVariant } from '../state/useVariant';
 import { StepHeading } from '../ui/StepHeading';
@@ -50,12 +50,7 @@ export function StartStep() {
       </p>
       <p className="note">{copy.start.notFiling}</p>
 
-      <section className="callout" aria-labelledby="safety-heading">
-        <h2 id="safety-heading">{copy.start.safetyHeading}</h2>
-        <p>
-          <Glossed text={fill(copy.start.safetyNote, { minutes: IDLE_TIMEOUT_MS / 60000 })} />
-        </p>
-      </section>
+      <SafetyNote />
 
       <fieldset aria-describedby="grounds-hint">
         <legend>{copy.start.groundsLegend}</legend>

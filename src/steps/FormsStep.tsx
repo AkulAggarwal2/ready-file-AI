@@ -14,6 +14,7 @@ import {
 import { currentOutcome } from '../forms/routing';
 import { childRole } from '../forms/variant';
 import { printable, unprintable } from '../pdf/printable';
+import { SafetyNote } from '../safety/SafetyNote';
 import { useAppState } from '../state/AppStateProvider';
 import { StepHeading } from '../ui/StepHeading';
 import { ChoiceHelp, Glossed, LabelHelp } from '../ui/Term';
@@ -116,6 +117,8 @@ function SectionForm({ section, n, total }: { section: Section; n: number; total
       </p>
       <StepHeading>{section.title}</StepHeading>
       {n === 1 && <p className="hint">{c.intro}</p>}
+      {/* A form in an existing case skips Start, so the note shows here, before the first field. */}
+      {n === 1 && currentOutcome(state.route)?.flow === 'form' && <SafetyNote />}
       {section.intro && (
         <p>
           <Glossed text={section.intro} />
