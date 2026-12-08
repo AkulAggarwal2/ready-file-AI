@@ -466,7 +466,20 @@
       "convictedLabel": "Was this person convicted of a sex crime against the child? (optional)"
     },
     "summary": {
-      "relationship": "How the person knows the child (question 2): {relationship}"
+      "relationship": "How the person knows the child (question 2): {relationship}",
+      "feeling": "How it made the child feel: {feeling}",
+      "threat": "Why I think this person could hurt the child now:",
+      "askedToStop": "The child or I told this person to stop contacting the child: {answer}",
+      "convicted": "The person was convicted of a sex crime against the child. If they must register for life, the order can last with no end date (question 2)."
+    },
+    "review": {
+      "formItems": [
+        "The petition (PO-0101): the court and the people in the case, other court cases, why you are filing in this county, the child's public mailing address, and what you are asking the judge to order.",
+        "The Confidential Form (PO-0104): what you know about the other person, private contact details, and other people to protect. Police use it to serve and enforce the order.",
+        "The Notice of Exclusion (PNW-0102), which keeps the Confidential Form private. ReadyFile fills it in from your other answers.",
+        "You sign and date the petition by hand. You sign under penalty of perjury that what you wrote is true."
+      ],
+      "formSource": "Based on the Indiana petition for a child (PO-0101), its instructions (PO-0103), the Confidential Form (PO-0104), and the Notice of Exclusion (PNW-0102)."
     }
   }
 }
