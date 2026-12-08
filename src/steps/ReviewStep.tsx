@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { copy } from '../content';
+import { copy, copyFor } from '../content';
 import { summarySections, summaryText, type SummarySection } from '../review/summary';
 import { ORGANIZE_HEADING_ID } from '../state/appState';
 import { useAppState } from '../state/AppStateProvider';
@@ -70,6 +70,7 @@ export function ReviewStep() {
           {grounds.length === 1 && grounds[0] === 'harassment' && <li><Glossed text={c.formHarassment} /></li>}
           {grounds.includes('sex-offense') && <li><Glossed text={c.formSexOffense} /></li>}
         </ul>
+        <p>{copyFor(variant).review.notOnForm}</p>
         <p className="hint">
           <Glossed text={c.formSource} />
         </p>
