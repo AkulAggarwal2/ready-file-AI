@@ -737,8 +737,8 @@ blockquote {
   right: 4px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -751,7 +751,7 @@ blockquote {
   background: var(--primary-soft);
 }
 
-.voice-field-mic:disabled {
+.voice-field-mic[aria-disabled='true'] {
   color: var(--muted);
   background: transparent;
   cursor: default;
@@ -1732,6 +1732,17 @@ html:has(.return-bar) {
 .hands-free-switch-icon svg {
   width: 18px;
   height: 18px;
+}
+
+.hands-free-switch {
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+}
+
+.hands-free-switch-text {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--primary);
 }
 
 .hands-free-switch:hover .hands-free-switch-icon {

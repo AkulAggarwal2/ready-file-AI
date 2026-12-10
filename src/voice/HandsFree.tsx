@@ -119,7 +119,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
   const listenInBox = useCallback((question: FormQuestion) => {
     const field = question.field as HTMLInputElement | HTMLTextAreaElement;
     const microphone = field.closest('.voice-field-box')?.querySelector<HTMLButtonElement>('.voice-field-mic');
-    if (!microphone || microphone.disabled) return;
+    if (!microphone || microphone.getAttribute('aria-disabled') === 'true') return;
     if (microphone.classList.contains('is-listening')) return;
     answering.current = { container: question.container, field, before: field.value };
     microphone.click();
@@ -750,6 +750,10 @@ export function HandsFreeSwitch() {
       >
         <span className="hands-free-switch-icon" aria-hidden="true">
           <MicrophoneIcon />
+        </span>
+        {/* A word as well as the icon: a tooltip doesn't show on a phone. */}
+        <span className="hands-free-switch-text" aria-hidden="true">
+          {h.switchShort}
         </span>
       </button>
     </Tooltip>

@@ -24,7 +24,9 @@ export const ANSWER_PAUSE_MS = 2500;
 // Voice typing in a text box stops after this long with no speech, and what
 // she said is added. Counted from the browser's last finished phrase, which
 // itself comes a moment after she stops talking.
-export const VOICE_PAUSE_MS = 1000;
+// Two seconds, so someone who stops to find a word isn't cut off (persona
+// testing: a one-second pause lost the end of slower speakers' sentences).
+export const VOICE_PAUSE_MS = 2000;
 
 // Tidying voice typing with the browser's built-in model, which runs on this
 // device (src/voice/onDeviceModel.ts). Like the AI splitter (section 9), it is

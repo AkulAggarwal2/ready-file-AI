@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HANDS_FREE_PAUSE_MS, ON_DEVICE_AI_ENABLED, VOICE_PAUSE_MS } from '../config';
+import { DEMO_MODE, HANDS_FREE_PAUSE_MS, ON_DEVICE_AI_ENABLED, VOICE_PAUSE_MS } from '../config';
 import { useHandsFree } from './handsFreeContext';
 import { warmUpOnDeviceModel } from './onDeviceModel';
 import { tidySpokenText } from './tidyText';
@@ -63,6 +63,8 @@ export function useVoiceField({ value, onChange, question, oneLine = false }: Vo
   const handsFree = useHandsFree();
   const takeCommand = handsFree?.takeSpokenCommand;
   const latest = useRef({ value, onChange, question, takeCommand });
+  // What the box held right after voice typing added to it.
+  const insertedValue = useRef<string | null>(null);
   const mounted = useRef(true);
   const append = oneLine ? appendWords : appendSpoken;
 
@@ -84,6 +86,7 @@ export function useVoiceField({ value, onChange, question, oneLine = false }: Vo
       const before = latest.current.value;
       const withText = append(before, text);
       latest.current.onChange(withText);
+      insertedValue.current = withText;
       setAdded(exactWords ? 'tidied' : 'asSaid');
       setVersions(exactWords ? { tidied: withText, exact: append(before, exactWords) } : null);
     },
@@ -126,12 +129,22 @@ export function useVoiceField({ value, onChange, question, oneLine = false }: Vo
       if (!mounted.current) return;
       setChecking(false);
       setTidyReport(result.kind === 'failed' ? result.reason : '');
+      // Demo and development only, for whoever is testing: why her words weren't tidied.
+      if (DEMO_MODE && result.kind === 'failed') console.info(`Voice typing: not tidied (${result.reason})`);
       if (result.kind === 'unrelated') setUnrelated(said);
       // One-line fields, like a place, keep her words as she said them.
       else if (result.kind === 'tidied' && !oneLine && result.text !== said) insert(result.text, said);
       else insert(said);
     });
   }, [listening, heard, oneLine, insert]);
+
+  // Once she edits the box herself, "Added to…" no longer describes it.
+  useEffect(() => {
+    if (added && insertedValue.current !== null && value !== insertedValue.current) {
+      setAdded(null);
+      insertedValue.current = null;
+    }
+  }, [value, added]);
 
   // Voice control waits while her words are being tidied.
   useHoldMicrophone(checking);
@@ -148,6 +161,7 @@ export function useVoiceField({ value, onChange, question, oneLine = false }: Vo
   const useExactWords = useCallback(() => {
     if (!versions) return;
     latest.current.onChange(versions.exact);
+    insertedValue.current = versions.exact;
     setVersions(null);
     setAdded('asSaid');
   }, [versions]);

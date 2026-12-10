@@ -264,7 +264,7 @@ export function actOn(control: PageControl, action: VoiceAction): ActResult {
     case 'textbox': {
       const microphone = element
         .closest('.voice-field-box')
-        ?.querySelector<HTMLButtonElement>('.voice-field-mic:not(:disabled)');
+        ?.querySelector<HTMLButtonElement>('.voice-field-mic:not([aria-disabled="true"])');
       if (!microphone) return { kind: 'focused', name };
       microphone.click();
       return { kind: 'dictating', name };

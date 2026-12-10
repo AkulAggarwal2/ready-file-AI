@@ -162,8 +162,10 @@ describe('speaking into a box', () => {
     await user.click(await screen.findByRole('button', { name: speakName(copy.story.label) }));
     const first = latestRecognition();
     await user.click(screen.getByRole('button', { name: speakName(copy.story.threatLabel) }));
-    expect(first.aborted).toBe(true);
+    // The first stops (keeping anything she said) as soon as she moves to the other.
+    expect(first.ended).toBe(true);
     expect(latestRecognition()).not.toBe(first);
+    expect(latestRecognition().ended).toBe(false);
   });
 
   it('turns the microphone off when she leaves the step', async () => {
@@ -172,7 +174,7 @@ describe('speaking into a box', () => {
     await user.click(await screen.findByRole('button', { name: speakName(copy.story.label) }));
     const microphone = latestRecognition();
     await user.click(screen.getByRole('button', { name: copy.story.back }));
-    expect(microphone.aborted).toBe(true);
+    expect(microphone.ended).toBe(true);
   });
 
   it('says when the microphone is blocked', async () => {
@@ -228,8 +230,6 @@ describe('tidying with the built-in model', () => {
     const threat = screen.getByRole('textbox', { name: copy.story.threatLabel });
     await waitFor(() => expect(threat).toHaveValue('he said he has 2 guns.'));
     expect(screen.queryByRole('button', { name: f.useExactWords })).toBeNull();
-    // Demo mode says why.
-    expect(screen.getByText(fill(f.demoReport, { reason: 'answer changed too much' }))).toBeInTheDocument();
   });
 
   it('tells the model which question the box asks', async () => {
@@ -286,7 +286,6 @@ describe('tidying with the built-in model', () => {
     await speakInto(user, copy.story.label, 'he came to my work');
     await waitFor(() => expect(storyBox()).toHaveValue('he came to my work.'));
     expect(model.inputs).toEqual([]);
-    expect(screen.getByText(fill(f.demoReport, { reason: 'model downloading' }))).toBeInTheDocument();
   });
 
   it("can't be pressed again while it checks what she said", async () => {
@@ -296,10 +295,15 @@ describe('tidying with the built-in model', () => {
     await toStory(user);
     await speakInto(user, copy.story.label, 'he came to my work');
     await waitFor(() => expect(status('story')).toBe(f.checking));
-    expect(screen.getByRole('button', { name: speakName(copy.story.label) })).toBeDisabled();
+    // Unavailable, but not disabled, so keyboard focus stays on it.
+    const microphone = screen.getByRole('button', { name: speakName(copy.story.label) });
+    expect(microphone).toHaveAttribute('aria-disabled', 'true');
+    expect(microphone).toBeEnabled();
+    await user.click(microphone);
+    expect(status('story')).toBe(f.checking);
     act(() => answer(modelAnswer(true, 'He came to my work.')));
     await waitFor(() => expect(storyBox()).toHaveValue('He came to my work.'));
-    expect(screen.getByRole('button', { name: speakName(copy.story.label) })).toBeEnabled();
+    expect(microphone).not.toHaveAttribute('aria-disabled');
   });
 });
 
@@ -336,5 +340,43 @@ describe('accessibility with microphones', () => {
     const microphone = await screen.findByRole('button', { name: speakName(copy.story.label) });
     expect(microphone).toHaveAttribute('aria-describedby', 'story-voice-status');
     expect(within(microphone).queryByText(/./)).toBeNull();
+  });
+});
+
+describe('the box microphone, from persona testing', () => {
+  it('shows its status above the box, next to the microphone', async () => {
+    const user = renderApp();
+    await toStory(user);
+    await user.click(await screen.findByRole('button', { name: speakName(copy.story.label) }));
+    const statusLine = document.getElementById('story-voice-status')!;
+    expect(statusLine.compareDocumentPosition(storyBox()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('stops listening when she types in the box, presses Escape, or leaves it', async () => {
+    const user = renderApp();
+    await toStory(user);
+    const microphone = await screen.findByRole('button', { name: speakName(copy.story.label) });
+
+    await user.click(microphone);
+    expect(latestRecognition().ended).toBe(false);
+    await user.type(storyBox(), 'x');
+    expect(latestRecognition().ended).toBe(true);
+
+    await user.click(microphone);
+    await user.keyboard('{Escape}');
+    expect(latestRecognition().ended).toBe(true);
+
+    await user.click(microphone);
+    await user.click(screen.getByRole('textbox', { name: copy.story.threatLabel }));
+    expect(latestRecognition().ended).toBe(true);
+  });
+
+  it('drops "Your words were added" once she edits the box herself', async () => {
+    const user = renderApp();
+    await toStory(user);
+    await speakInto(user, copy.story.label, 'he came to my work');
+    await waitFor(() => expect(status('story')).toBe(fill(f.added, { field: copy.story.label })));
+    await user.type(storyBox(), ' Then he left.');
+    expect(status('story')).toBe('');
   });
 });

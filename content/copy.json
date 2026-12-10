@@ -476,7 +476,7 @@
     "unavailableDemo": "(Demo only: the browser said “{detail}.”)",
     "guide": {
       "start": "Answer by voice",
-      "intro": "We ask the questions below one at a time, and your answers fill in the fields. Say “skip” to go to the next question, or “stop” to finish. The boxes for “What did the person do?” are not filled in by voice. You can check them yourself.",
+      "intro": "This incident's questions, asked one at a time. Your answers fill in the boxes. Say “skip” or “stop” at any time.",
       "panelLabel": "Answering by voice",
       "progress": "Question {n} of {total}",
       "say": {
@@ -499,16 +499,15 @@
       "stop": "Stop listening for “{field}”",
       "listening": "Listening. When you pause, we add what you said.",
       "checking": "Checking what you said. This can take a few seconds.",
-      "added": "Your words were added to “{field}”",
-      "addedTidied": "Added to “{field}”, with punctuation and grammar tidied up. You can change it in the box.",
+      "added": "Your words were added to “{field}”. Press the microphone to say more.",
+      "addedTidied": "Added to “{field}”, with punctuation and grammar tidied up. You can change it in the box, or press the microphone to say more.",
       "useExactWords": "Use my exact words instead",
       "unrelated": "That didn’t sound like an answer to “{field}”, so nothing was added.",
-      "addAnyway": "Add it anyway",
-      "demoReport": "Demo only: not tidied ({reason})."
+      "addAnyway": "Add it anyway"
     },
     "handsFree": {
       "offerHeading": "Hard to type or use a mouse?",
-      "offerBody": "You can fill in this whole form by voice. We ask each question in order and show what you can say. You answer out loud, and we fill it in. You can also say the words on any button.",
+      "offerBody": "This is optional. Most people type. If typing or using a mouse is hard for you, you can fill in this whole form by voice: we ask each question in order and show what you can say, and you answer out loud.",
       "offerUnavailable": "You can fill in this whole form by voice in recent versions of Chrome on a computer. It does not work in this browser.",
       "turnOn": "Use this form by voice",
       "turnOnAgain": "Turn voice control on again",
@@ -586,7 +585,8 @@
         "review": "Your summary is ready. Do you want to copy it or print it?",
         "route": "These are the forms that fit. Ready to go on?"
       },
-      "offerUnavailableAnyBrowser": "You can fill in this whole form by voice on a computer, in recent versions of Chrome, Edge, Firefox, and Safari. It does not work in this browser."
+      "offerUnavailableAnyBrowser": "You can fill in this whole form by voice on a computer, in recent versions of Chrome, Edge, Firefox, and Safari. It does not work in this browser.",
+      "switchShort": "Voice"
     },
     "preparingWhisper": "Getting voice typing ready. The first time, this downloads about 50 MB and can take a minute.",
     "unavailableAnyBrowser": "Voice typing is not available in this browser. It works on a computer in recent versions of Chrome, Edge, Firefox, and Safari. You can type instead."

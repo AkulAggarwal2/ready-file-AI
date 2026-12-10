@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { DEMO_MODE } from '../config';
+import type { FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import { copy, fill } from '../content';
+import { useHandsFreeOn } from './handsFreeContext';
 import { MicrophoneIcon, preparingNote } from './VoiceNotes';
 import { useVoiceField, type VoiceField as VoiceFieldState, type VoiceFieldOptions } from './useVoiceField';
 
@@ -24,7 +24,8 @@ interface Props extends Omit<VoiceFieldOptions, 'question'> {
  */
 export function VoiceField({ fieldId, label, hint, children, ...options }: Props) {
   const voice = useVoiceField({ ...options, question: hint ? `${label} (${hint})` : label });
-  const { dictation, heard, checking, unrelated, canUseExactWords, tidyReport } = voice;
+  const { dictation, heard, checking, unrelated, canUseExactWords } = voice;
+  const handsFreeOn = useHandsFreeOn();
   const f = copy.voice.field;
 
   // The field stays in the same place in the page whether or not voice
@@ -35,6 +36,25 @@ export function VoiceField({ fieldId, label, hint, children, ...options }: Props
   const preview = [heard, dictation.pending].filter(Boolean).join(' ');
   const micLabel = fill(listening ? f.stop : f.speak, { field: label });
 
+  // Not disabled while busy: a disabled button drops keyboard focus, and a
+  // screen reader user loses her place. It just does nothing until ready.
+  const busy = dictation.status === 'preparing' || checking;
+
+  // She typed in the box, pressed Escape, or moved to another part of the
+  // page: stop listening, so nothing said in the room goes into this box.
+  const stopIfListening = () => {
+    if (listening) dictation.stop();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') stopIfListening();
+  };
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    // Only when focus moves to something else on the page: switching to another
+    // window, or the browser's microphone prompt, isn't leaving the box.
+    const next = event.relatedTarget;
+    if (next instanceof Node && !event.currentTarget.contains(next)) stopIfListening();
+  };
+
   // These links go away once used, so focus goes to the field.
   const thenFocusField = (action: () => void) => () => {
     action();
@@ -42,7 +62,19 @@ export function VoiceField({ fieldId, label, hint, children, ...options }: Props
   };
 
   return (
-    <div className="voice-field">
+    <div className="voice-field" onInput={stopIfListening} onKeyDown={onKeyDown} onBlur={onBlur}>
+      {/* Above the box, next to the microphone, so it can be seen in a tall box. */}
+      <p id={statusId} className="dictation-status" role="status">
+        {statusMessage(voice, label, handsFreeOn)}
+      </p>
+
+      {/* Hidden from screen readers: it changes with every word. */}
+      {listening && preview && (
+        <p className="dictation-pending" aria-hidden="true">
+          {preview}
+        </p>
+      )}
+
       <div className={offered ? 'voice-field-box has-mic' : 'voice-field-box'}>
         {children}
         {offered && (
@@ -52,24 +84,13 @@ export function VoiceField({ fieldId, label, hint, children, ...options }: Props
             aria-label={micLabel}
             title={micLabel}
             aria-describedby={statusId}
-            disabled={dictation.status === 'preparing' || checking}
-            onClick={listening ? dictation.stop : voice.start}
+            aria-disabled={busy || undefined}
+            onClick={busy ? undefined : listening ? dictation.stop : voice.start}
           >
             <MicrophoneIcon />
           </button>
         )}
       </div>
-
-      <p id={statusId} className="dictation-status" role="status">
-        {statusMessage(voice, label)}
-      </p>
-
-      {/* Hidden from screen readers: it changes with every word. */}
-      {listening && preview && (
-        <p className="dictation-pending" aria-hidden="true">
-          {preview}
-        </p>
-      )}
 
       {canUseExactWords && (
         <button type="button" className="link-button voice-field-link" onClick={thenFocusField(voice.useExactWords)}>
@@ -83,16 +104,20 @@ export function VoiceField({ fieldId, label, hint, children, ...options }: Props
         </button>
       )}
 
-      {DEMO_MODE && tidyReport && <p className="hint dev-only-inline">{fill(f.demoReport, { reason: tidyReport })}</p>}
     </div>
   );
 }
 
 /** What the status line says, for screen readers too. */
-function statusMessage({ dictation, checking, added, unrelated }: VoiceFieldState, label: string): string {
+function statusMessage(
+  { dictation, checking, added, unrelated }: VoiceFieldState,
+  label: string,
+  handsFreeOn: boolean,
+): string {
   const c = copy.voice;
   if (dictation.error) return c.errors[dictation.error];
-  if (dictation.status === 'listening') return c.field.listening;
+  // With voice control on, its bar already says it is listening: one message, not two.
+  if (dictation.status === 'listening') return handsFreeOn ? '' : c.field.listening;
   if (dictation.status === 'preparing') return preparingNote(dictation.engine);
   if (checking) return c.field.checking;
   if (unrelated !== null) return fill(c.field.unrelated, { field: label });

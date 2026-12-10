@@ -187,7 +187,7 @@ describe('doing what she asked', () => {
   });
 
   it("only moves to a box whose microphone is busy", () => {
-    page('<div class="voice-field-box"><label for="a">Story</label><textarea id="a"></textarea><button class="voice-field-mic" disabled></button></div>');
+    page('<div class="voice-field-box"><label for="a">Story</label><textarea id="a"></textarea><button class="voice-field-mic" aria-disabled="true"></button></div>');
     expect(actOn(byName('Story'), 'press')).toEqual({ kind: 'focused', name: 'Story' });
   });
 });
