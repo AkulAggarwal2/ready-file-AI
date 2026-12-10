@@ -248,8 +248,9 @@ export function choose(select: HTMLSelectElement, option: HTMLOptionElement) {
 }
 
 /** Fills in a box the way typing would, so the app hears it. */
-export function fillIn(input: HTMLInputElement, value: string) {
-  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+export function fillIn(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const setValue = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
   setValue?.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }

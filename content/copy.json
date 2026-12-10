@@ -523,11 +523,12 @@
       "close": "Close",
       "helpHeading": "What you can say",
       "helpItems": [
-        "Answer the question shown here. For a list, say a choice or its number.",
+        "Answer the question shown here, in your own words. For a list, you can also say a choice or its number.",
         "“Skip” for the next question, “back” for the one before, or “try again” to answer again.",
+        "“Erase that” takes out what you just said.",
+        "“What does stalking mean?” explains an underlined word.",
         "For a box, say your answer. When you stop talking, it is added to the box.",
-        "The words on any button or choice on the screen, like “Next” or “Hurt me.”",
-        "“Scroll down” or “scroll up.”",
+        "The words on any button on the screen, like “Next” or “Talk to an advocate.”",
         "“Show numbers” to put a number on everything you can press. Then say a number.",
         "“Quick exit” to leave this site fast.",
         "“Stop listening” to turn voice control off."
@@ -555,7 +556,7 @@
         "listeningText": "Listening. Say your answer. When you stop talking, it is added to the box.",
         "sayTextAgain": "Say “try again” to answer this question, or “skip.”",
         "sayDate": "Say the date, like “March 3, 2026.”",
-        "sayYes": "Say “yes” or “{name}.” Say “no” to skip it.",
+        "sayYes": "Say “yes” or “{name}.”",
         "sayButtons": "Say {names}",
         "or": " or ",
         "chosenMark": "(chosen)",
@@ -573,7 +574,22 @@
         "thinking": "Working out what you meant…",
         "checkedSome": "Checked {names}. Say any others that fit, or say “done.”",
         "notChecked": "We did not catch which ones fit. Say the words of each one, like “Hurt me,” or say “done.”",
-        "and": " and "
+        "and": " and ",
+        "noLater": "Okay. When you are ready, say “{name}.”",
+        "confirmChecks": "Check {names}? Say “yes” or “no.”",
+        "notCheckedAfterAll": "Okay, not checked. Say the ones that fit, or “done.”",
+        "boxAdded": "Added: “{words}”. If that is wrong, say “erase that.”",
+        "erased": "Taken out. Say your answer again, or “skip.”",
+        "nothingToErase": "There is nothing to take back here.",
+        "holding": "No rush. Say your answer when you are ready.",
+        "noExplanation": "We can only explain the underlined words here. To ask a person, say “Talk to an advocate.”",
+        "whatNow": "Answer the question in this bar, or say “help” to hear what you can say.",
+        "whatNowNoQuestion": "To go on, say “{name}.”",
+        "notUnderstoodBox": "We did not catch that. Say your answer, “try again,” or “skip.”",
+        "notANumber": "We did not catch a number. Say it like “forty,” or say “skip.”",
+        "sayDirect": "Say your answer. It goes into the box as you said it.",
+        "announceOn": "Voice control is on.",
+        "announceOff": "Voice control is off."
       },
       "ask": {
         "start": "Ready to start?",
@@ -583,12 +599,16 @@
         "storyDone": "Are you finished with this step?",
         "questionsDone": "Ready to review everything?",
         "review": "Your summary is ready. Do you want to copy it or print it?",
-        "route": "These are the forms that fit. Ready to go on?"
+        "route": "These are the forms that fit. Ready to go on?",
+        "toForms": "Your summary is ready. Do you want to fill in the court forms next?",
+        "formsNext": "Is this part finished?",
+        "backToQuestion": "Are you done adding? Say “yes” to go back to the question."
       },
       "offerUnavailableAnyBrowser": "You can fill in this whole form by voice on a computer, in recent versions of Chrome, Edge, Firefox, and Safari. It does not work in this browser.",
       "switchShort": "Voice"
     },
     "preparingWhisper": "Getting voice typing ready. The first time, this downloads about 50 MB and can take a minute.",
-    "unavailableAnyBrowser": "Voice typing is not available in this browser. It works on a computer in recent versions of Chrome, Edge, Firefox, and Safari. You can type instead."
+    "unavailableAnyBrowser": "Voice typing is not available in this browser. It works on a computer in recent versions of Chrome, Edge, Firefox, and Safari. You can type instead.",
+    "hearingWhisper": "Hearing you… your words appear when you pause."
   }
 }

@@ -93,7 +93,7 @@ export function readNumber(phrase: string, numbersShowing: boolean): number | nu
 // Words that say what to do with the thing she names, said before its name.
 const PRESS_WORDS = ['click on', 'click', 'press', 'tap on', 'tap', 'push', 'choose', 'pick', 'select', 'open', 'go to', 'go'];
 const CHECK_WORDS = ['check', 'tick', 'mark'];
-const UNCHECK_WORDS = ['uncheck', 'untick', 'unmark', 'clear'];
+const UNCHECK_WORDS = ['uncheck', 'untick', 'unmark', 'clear', 'remove', 'take off', 'take away', 'unselect', 'deselect', 'cross off'];
 // Said after a name, like "Next button".
 const AFTER_WORDS = ['button', 'box', 'option', 'link', 'checkbox'];
 
@@ -244,7 +244,7 @@ export function matchName(attempts: NameAttempt[], candidates: Candidate[]): Mat
   return { kind: 'none' };
 }
 
-export type GuideCommand = 'skip' | 'back' | 'repeat' | 'done' | 'yes' | 'no';
+export type GuideCommand = 'skip' | 'back' | 'repeat' | 'done' | 'yes' | 'no' | 'erase' | 'whatNow';
 
 // Words for moving between questions in guided mode, matched in full.
 const GUIDE_PHRASES: [string[], GuideCommand][] = [
@@ -253,7 +253,23 @@ const GUIDE_PHRASES: [string[], GuideCommand][] = [
   [['repeat', 'again', 'try again', 'say again', 'say that again', 'repeat that', 'repeat the question', 'what was the question'], 'repeat'],
   [['done', 'im done', 'i am done', 'finished', 'im finished', 'thats all', 'that is all', 'thats it', 'none', 'none of these', 'no more', 'nothing else', 'next'], 'done'],
   [['yes', 'yeah', 'yep', 'yes please', 'sure', 'ok', 'okay'], 'yes'],
-  [['no', 'nope', 'no thanks', 'no thank you', 'not now'], 'no'],
+  [['no', 'nope', 'nah', 'no thanks', 'no thank you', 'not now'], 'no'],
+  // Takes back her last answer: the words just added to a box, or the box just checked.
+  [
+    [
+      'erase', 'erase that', 'erase it', 'delete that', 'delete it', 'undo', 'undo that', 'take that back', 'take it back',
+      'remove that', 'clear that', 'scratch that', 'thats wrong', 'thats not right', 'not that one', 'i didnt mean that',
+      'i didnt mean to pick that', 'i didnt mean to pick that one', 'no wait', 'start over',
+    ],
+    'erase',
+  ],
+  [
+    [
+      'what now', 'what happens now', 'what next', 'whats next', 'what do i do now', 'what do i do', 'how do i go on',
+      'how do i continue', 'where do i go', 'what do i say', 'i dont know what to say', 'im lost', 'im stuck',
+    ],
+    'whatNow',
+  ],
 ];
 
 /** A word for moving between questions, if that is all she said. */
@@ -271,10 +287,116 @@ export function readGuideCommand(phrase: string): GuideCommand | null {
  * "skip", "go back", "try again", and "stop listening": a one-word answer
  * like "none" or "no" is a real answer in a box.
  */
-export function isBoxCommand(phrase: string): boolean {
+export type BoxCommand = 'skip' | 'back' | 'repeat' | 'erase' | 'hold' | 'stop';
+
+// A phrase made only of these words is about the form, not an answer:
+// "wait, go back, that's not what I meant", "okay go back to the questions".
+const CONTROL_WORDS = new Set([
+  'wait', 'no', 'oops', 'sorry', 'ok', 'okay', 'go', 'back', 'to', 'the', 'previous', 'question', 'questions', 'last',
+  'one', 'erase', 'delete', 'undo', 'remove', 'clear', 'scratch', 'that', 'it', 'this', 'thats', 'not', 'what', 'i',
+  'meant', 'mean', 'didnt', 'wrong', 'never', 'mind', 'skip', 'please', 'start', 'over', 'again', 'um', 'uh', 'oh', 'actually',
+]);
+const ERASE_WORDS = ['erase', 'delete', 'undo', 'remove', 'clear', 'scratch', 'wrong', 'meant', 'mind', 'over'];
+
+// Said to someone else in the room, or to buy time: not an answer.
+const HOLD_STARTS = [
+  'hold on', 'hang on', 'one second', 'one sec', 'one moment', 'just a second', 'just a sec', 'just a moment', 'just a minute',
+  'wait a second', 'wait a sec', 'wait a minute', 'wait a moment', 'give me a second', 'give me a minute', 'give me a moment',
+];
+
+/**
+ * A phrase said into a box that is about the form, not an answer: "skip",
+ * "go back", "try again", "erase that", "hold on, someone's at the door",
+ * "stop listening". A real answer, even a short one like "none" or "no",
+ * goes into the box.
+ */
+export function readBoxCommand(phrase: string): BoxCommand | null {
+  if (readVoiceCommand(phrase)?.kind === 'stopListening') return 'stop';
   const command = readGuideCommand(phrase);
-  if (command === 'skip' || command === 'back' || command === 'repeat') return true;
-  return readVoiceCommand(phrase)?.kind === 'stopListening';
+  if (command === 'skip' || command === 'back' || command === 'repeat' || command === 'erase') return command;
+  const list = words(phrase).filter((word) => !FILLER.has(word));
+  if (list.length === 0) return null;
+  const joined = list.join(' ');
+  if (list.length <= 8 && HOLD_STARTS.some((lead) => joined === lead || joined.startsWith(`${lead} `))) return 'hold';
+  if (!list.every((word) => CONTROL_WORDS.has(word))) return null;
+  if (list.some((word) => ERASE_WORDS.includes(word))) return 'erase';
+  if (list.includes('back') || list.includes('previous')) return 'back';
+  if (list.includes('skip')) return 'skip';
+  return null;
+}
+
+export function isBoxCommand(phrase: string): boolean {
+  return readBoxCommand(phrase) !== null;
+}
+
+const QUESTION_STARTS = ['what', 'whats', 'how', 'why', 'who', 'where', 'which', 'is', 'are', 'does', 'do', 'can', 'could', 'should', 'would', 'will', 'explain', 'tell'];
+
+/**
+ * A question she asks, like "what does repeated harassment mean?". Never an
+ * answer: asking about a choice must not pick it. Gives the words she asked
+ * about, when it asks what something means.
+ */
+export function readQuestionAsked(phrase: string): { about: string } | null {
+  const list = words(phrase).filter((word) => !FILLER.has(word));
+  if (list.length < 2 || !QUESTION_STARTS.includes(list[0])) return null;
+  const joined = list.join(' ');
+  const meaning = joined.match(
+    /^(?:what does|what do|whats|what is|what are|what do you mean by|can you explain|explain|tell me what|tell me about)\s+(.+?)(?:\s+(?:mean|means|meaning|is|are))?$/,
+  );
+  if (meaning) return { about: meaning[1].replace(/^(?:the|a|an)\s+/, '') };
+  if (/\?\s*$/.test(phrase.trim()) || list.includes('mean') || list.includes('meaning')) return { about: '' };
+  return null;
+}
+
+// The same answer in other words, for picking from a list: "my apartment" is
+// home, "I don't know" is not sure, "yeah" is yes.
+const SAME_MEANING: [RegExp, string][] = [
+  [/\b(i dont know|dont know|no idea|unsure|im not sure|not really sure|i dont remember|dont remember)\b/g, 'not sure'],
+  [/\b(yeah|yep|yup|correct|right)\b/g, 'yes'],
+  [/\b(nope|nah)\b/g, 'no'],
+  [/\b(myself|mine)\b/g, 'me'],
+  [/\b(apartment|house|flat|condo|residence)\b/g, 'home'],
+  [/\b(job|office|workplace)\b/g, 'work'],
+  [/\b(college|campus|class|classes)\b/g, 'school'],
+  [/\b(cell|cellphone|mobile)\b/g, 'phone'],
+  [/\b(internet|instagram|facebook|snapchat|tiktok|social media|email|emailed|dm|dms)\b/g, 'online'],
+  [/\b(kid|kids|son|daughter|children)\b/g, 'child'],
+];
+
+export function sameMeaning(phrase: string): string {
+  let text = normalize(phrase);
+  for (const [pattern, word] of SAME_MEANING) text = text.replace(pattern, word);
+  return text;
+}
+
+/** Several choice numbers said at once: "two and nine", "1, 3 and 5". Null otherwise. */
+export function readNumberList(phrase: string): number[] | null {
+  const list = words(phrase).filter((word) => !FILLER.has(word) && word !== 'and' && word !== 'number' && word !== 'numbers');
+  if (list.length < 2) return null;
+  const numbers = list.map((word) => (/^\d{1,2}$/.test(word) ? Number(word) : (NUMBER_WORDS[word] ?? null)));
+  return numbers.every((n): n is number => n !== null && n > 0) ? numbers : null;
+}
+
+const DONE_WORDS = new Set(['ok', 'okay', 'so', 'thats', 'that', 'is', 'it', 'all', 'done', 'im', 'i', 'am', 'finished', 'everything', 'nothing', 'else', 'no', 'more', 'next', 'yes', 'yeah']);
+
+/** "Okay, that's it, done": finished with check boxes, said in a sentence. */
+export function isDoneWithin(phrase: string): boolean {
+  const list = words(phrase).filter((word) => !FILLER.has(word));
+  const says = list.some((word) => ['done', 'finished', 'everything'].includes(word)) || /\bthats (it|all)\b/.test(list.join(' '));
+  return says && list.every((word) => DONE_WORDS.has(word));
+}
+
+/** A number said in words or digits, anywhere in a phrase: "he's about forty" is 40. */
+export function readNumberWithin(phrase: string): number | null {
+  const list = words(phrase);
+  for (let i = 0; i < list.length; i++) {
+    if (/^\d+$/.test(list[i])) return Number(list[i]);
+    const first = NUMBER_WORDS[list[i]];
+    if (first === undefined) continue;
+    const second = NUMBER_WORDS[list[i + 1]];
+    return first >= 20 && first % 10 === 0 && second !== undefined && second < 10 ? first + second : first;
+  }
+  return null;
 }
 
 // Words that say when something happened.
@@ -347,9 +469,10 @@ export function pickMentionedChoice(phrase: string, names: string[]): ChoicePick
 
   const scored = names.map((name, index) => {
     const nameWords = words(name);
-    const telling = nameWords
-      .map((word, at) => ({ word, negated: negatedAt(nameWords, at) }))
-      .filter(({ word }) => !SMALL_WORDS.has(word) && !VAGUE_WORDS.has(word) && !NEGATIONS.has(word));
+    const all = nameWords.map((word, at) => ({ word, negated: negatedAt(nameWords, at) }));
+    const tellingOnly = all.filter(({ word }) => !SMALL_WORDS.has(word) && !VAGUE_WORDS.has(word) && !NEGATIONS.has(word));
+    // A choice of only small words, like "Me", is matched by them.
+    const telling = tellingOnly.length > 0 ? tellingOnly : all.filter(({ word }) => !NEGATIONS.has(word));
     const hits = telling.filter(({ word, negated }) =>
       said.some((saidWord, at) => looselySameWord(saidWord, word) && negatedAt(said, at) === negated),
     );

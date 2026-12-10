@@ -146,8 +146,9 @@ export function useVoiceField({ value, onChange, question, oneLine = false }: Vo
     }
   }, [value, added]);
 
-  // Voice control waits while her words are being tidied.
-  useHoldMicrophone(checking);
+  // Voice control waits while her words are being tidied, from the moment
+  // listening ends with words waiting (tidying starts a moment later).
+  useHoldMicrophone(checking || (!listening && heard.trim() !== ''));
 
   const start = useCallback(async () => {
     setAdded(null);

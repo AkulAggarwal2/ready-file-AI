@@ -129,7 +129,9 @@ export type Action =
   | { type: 'dismissFinding'; key: string }
   | { type: 'setSafetyAnswer'; id: string; answer: SafetyAnswer | null }
   | { type: 'focusHandled' }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  // Says something to screen readers through the page's one announcement area (voice control uses it).
+  | { type: 'announce'; text: string };
 
 export const headingId = (incidentId: string) => `${incidentId}-heading`;
 export const moveButtonId = (incidentId: string, direction: 'up' | 'down') => `${incidentId}-move-${direction}`;
@@ -346,6 +348,8 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case 'focusHandled':
       return { ...state, focusTarget: null };
+    case 'announce':
+      return { ...state, announcement: action.text };
     case 'reset':
       return initialState;
   }

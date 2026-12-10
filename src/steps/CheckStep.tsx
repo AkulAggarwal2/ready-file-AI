@@ -130,6 +130,8 @@ export function CheckStep() {
                         type="button"
                         className="btn btn-choice"
                         onClick={() => dispatch(addMoreAction(finding, state.incidents[0]?.id))}
+                        // By voice, "yes" to the question means add more, and "no" means continue as is.
+                        {...{ 'data-voice-yes': '' }}
                       >
                         {c.addMore}
                       </button>
@@ -141,6 +143,7 @@ export function CheckStep() {
                           setOpenKeys((keys) => keys.filter((k) => k !== finding.key));
                           setFocusKey(finding.key);
                         }}
+                        {...{ 'data-voice-no': '' }}
                       >
                         {c.continueAsIs}
                       </button>

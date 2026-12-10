@@ -1872,6 +1872,23 @@ html {
   font-size: var(--text-sm);
 }
 
+/* Her last answer and what it did, above the next question, quieter than it. */
+.hands-free-last {
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.hands-free-last.is-empty {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.hands-free-last .dictation-status {
+  font-weight: 600;
+}
+
 .hands-free-heard {
   color: var(--muted);
   font-style: italic;
@@ -1933,6 +1950,11 @@ html {
 @media (max-width: 26rem) {
   .hands-free-bar {
     padding: var(--space-3);
+  }
+
+  /* No more than about 40% of a phone's screen, so the field stays in view. */
+  .hands-free-bar {
+    max-height: 42vh;
   }
 
   /* On a phone the bar keeps to the question and what to say. The hint is

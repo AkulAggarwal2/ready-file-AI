@@ -141,7 +141,12 @@ export function IncidentsStep() {
           while she edits, so she never has to scroll to find it. */}
       {state.returnQuestion && (
         <div className="return-bar">
-          <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: 'backToQuestion' })}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => dispatch({ type: 'backToQuestion' })}
+            {...{ [ASK_ATTRIBUTE]: copy.voice.handsFree.ask.backToQuestion }}
+          >
             {copy.check.backToQuestion}
           </button>
         </div>

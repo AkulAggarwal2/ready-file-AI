@@ -91,6 +91,17 @@ function labelOf(element: HTMLElement): string {
   return fromLabels || element.getAttribute('aria-label') || '';
 }
 
+function textOfLabelledBy(element: Element): string {
+  return (element.getAttribute('aria-labelledby') ?? '')
+    .split(/\s+/)
+    .map((id) => {
+      const labelled = document.getElementById(id);
+      return labelled ? visibleText(labelled) : '';
+    })
+    .filter(Boolean)
+    .join(' ');
+}
+
 function inputChoice(input: HTMLInputElement): QuestionChoice {
   return { name: labelOf(input), element: input, checked: input.checked };
 }
@@ -124,7 +135,7 @@ function readSelect(select: HTMLSelectElement): FormQuestion {
     hint: describedBy(select),
     // Not the empty "Choose one" choice: it isn't an answer.
     choices: Array.from(select.options)
-      .filter((option) => option.value !== '' && !option.disabled && option.text.trim())
+      .filter((option) => option.value !== '' && !option.disabled && option.text.trim() && !/^choose\b/i.test(option.text.trim()))
       .map((option) => ({ name: option.text.trim(), element: select, option, checked: option.selected })),
     opener: null,
     when: exact && approx ? { exact, approx } : null,
@@ -182,7 +193,11 @@ function readQuestionOnly(element: HTMLElement): FormQuestion | null {
     const isDate = element instanceof HTMLInputElement && element.type === 'date';
     const isText = element instanceof HTMLTextAreaElement || TEXT_INPUT_TYPES.includes(element.type);
     if (!isDate && !isText) return null;
-    const prompt = labelOf(element);
+    // A box in a named group, like "Your name" then "First", "Middle", "Last".
+    const group = element.closest('[role="group"][aria-labelledby]');
+    const groupLabel = group ? textOfLabelledBy(group) : '';
+    const label = labelOf(element);
+    const prompt = groupLabel && label && !label.includes(groupLabel) ? `${groupLabel}: ${label}` : label;
     if (!prompt) return null;
     return {
       kind: isDate ? 'date' : 'text',

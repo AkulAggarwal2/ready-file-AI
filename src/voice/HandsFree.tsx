@@ -19,23 +19,29 @@ import {
   findControls,
   pickLikeliest,
   scrollIntoClearView,
+  visibleText,
   scrollPage,
   COVER_ATTRIBUTE,
   SKIP_ATTRIBUTE,
   type ActResult,
   type PageControl,
 } from './pageControls';
-import { useDictation, useMicrophoneOn } from './useDictation';
+import { isFieldWorking, useDictation, useMicrophoneOn } from './useDictation';
 import { MicrophoneIcon, preparingNote } from './VoiceNotes';
 import {
-  isBoxCommand,
+  isDoneWithin,
   matchName,
   namedInFull,
   pickMentionedChoice,
+  readBoxCommand,
   readGuideCommand,
   readMoveWithin,
+  readNumberList,
+  readNumberWithin,
+  readQuestionAsked,
   readVoiceCommand,
   readYesNoWithin,
+  sameMeaning,
   soundsLikeWhen,
   trimWhen,
   type VoiceAction,
@@ -74,6 +80,28 @@ interface Answering {
   before: string;
 }
 
+/** Her last answer, so "erase that" can take it back. */
+type LastAnswer =
+  | { kind: 'box'; container: HTMLElement; field: HTMLInputElement | HTMLTextAreaElement; before: string; after: string }
+  | { kind: 'check'; element: HTMLElement; name: string };
+
+/** True for a choice named "Yes" or "No" (and the like). */
+const choiceNamed = (choice: QuestionChoice, word: 'yes' | 'no') =>
+  choice.name.trim().toLowerCase().replace(/[.!]$/, '') === word;
+
+/**
+ * Controls that get a number badge: not voice control's own bar (it has its
+ * words) or switch (a number must never turn voice control off).
+ */
+const numberable = (controls: PageControl[]) =>
+  controls.filter((control) => !control.element.closest('.hands-free-bar, .hands-free-switch'));
+
+/** The incident a question is on, like "Incident 2", when it is inside an incident card. */
+function questionContext(question: FormQuestion): string {
+  const heading = question.container.closest('.incident-card')?.querySelector('h2');
+  return heading ? visibleText(heading) : '';
+}
+
 /**
  * Voice control for the whole app. While it is on, it asks the questions on
  * the screen one at a time, in order, and shows what she can say: a choice
@@ -100,6 +128,15 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
   const numberedNow = useRef<PageControl[] | null>(null);
   const questionNow = useRef<HTMLElement | null>(null);
   const answering = useRef<Answering | null>(null);
+  const lastAnswer = useRef<LastAnswer | null>(null);
+  // Check boxes her sentence seemed to mean, waiting for "yes" (a sworn form: never checked on a guess).
+  const pendingChecks = useRef<{ container: HTMLElement; choices: QuestionChoice[] } | null>(null);
+  // A box with no microphone of its own (like the court forms): voice control takes the answer itself.
+  const direct = useRef<HTMLElement | null>(null);
+  // What a screen reader hears when voice control turns on or off, or asks a new
+  // question: through the page's one announcement area (App.tsx).
+  const { dispatch } = useAppState();
+  const setSpoken = useCallback((text: string) => dispatch({ type: 'announce', text }), [dispatch]);
   const lastAsked = useRef<{ element: HTMLElement | null; at: number }>({ element: null, at: 0 });
   const quickEnds = useRef(0);
   const startedAt = useRef(0);
@@ -116,13 +153,14 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Starts the box's own microphone for her answer. */
-  const listenInBox = useCallback((question: FormQuestion) => {
+  const listenInBox = useCallback((question: FormQuestion): boolean => {
     const field = question.field as HTMLInputElement | HTMLTextAreaElement;
     const microphone = field.closest('.voice-field-box')?.querySelector<HTMLButtonElement>('.voice-field-mic');
-    if (!microphone || microphone.getAttribute('aria-disabled') === 'true') return;
-    if (microphone.classList.contains('is-listening')) return;
+    if (!microphone || microphone.getAttribute('aria-disabled') === 'true') return false;
+    if (microphone.classList.contains('is-listening')) return true;
     answering.current = { container: question.container, field, before: field.value };
     microphone.click();
+    return true;
   }, []);
 
   /** Asks a question: moves to it and, for a box, starts listening for the answer. */
@@ -135,6 +173,8 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
       lastAsked.current = { element: question?.container ?? null, at: now };
 
       answering.current = null;
+      direct.current = null;
+      pendingChecks.current = null;
       setQuestion(question?.container ?? null);
       if (!question) return;
 
@@ -156,7 +196,9 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
         question.choices[0]?.element ??
         question.container;
       bringIntoView(target);
-      if (question.kind === 'text') listenInBox(question);
+      // A box with its own microphone listens; one without (like the court
+      // forms) takes her next phrase from voice control.
+      if (question.kind === 'text' && !listenInBox(question)) direct.current = question.container;
     },
     [listenInBox, setQuestion],
   );
@@ -262,6 +304,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
       showNumbers(null);
       if (question.kind === 'checks') {
         const result = actOn({ element: choice.element, kind: 'checkbox', names: [choice.name], exactOnly: false }, action);
+        if (result.kind === 'checked') lastAnswer.current = { kind: 'check', element: choice.element, name: choice.name };
         setPageVersion((version) => version + 1);
         return describe(result);
       }
@@ -285,7 +328,9 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
   /** "When did it happen?": a spoken date goes into the date box or the "about when" box. */
   const answerWhen = useCallback(
     (question: FormQuestion, said: string): string | null => {
-      const date = readDateAnswer(said);
+      const read = readDateAnswer(said);
+      // "I don't remember the exact day, sometime in November": keep the part she does remember.
+      const date = read?.kind === 'unknown' && soundsLikeWhen(said) ? { kind: 'approximate' as const, text: said } : read;
       const when = question.when;
       const list = question.field as HTMLSelectElement;
       if (!date || !when) return null;
@@ -326,7 +371,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
           scrollPage(command.direction);
           return '';
         case 'showNumbers':
-          showNumbers(controlsOnScreen(findControls()));
+          showNumbers(numberable(controlsOnScreen(findControls())));
           return h.sayNumber;
         case 'hideNumbers':
           showNumbers(null);
@@ -346,7 +391,10 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
           const tied = match.indexes.map((index) => controls[index]);
           const likeliest = pickLikeliest(tied);
           if (likeliest) return press(likeliest, match.action);
-          showNumbers(tied.filter((control) => control.kind !== 'option'));
+          const visible = numberable(controlsOnScreen(tied.filter((control) => control.kind !== 'option')));
+          if (visible.length === 0) return null;
+          if (visible.length === 1) return press(visible[0], match.action);
+          showNumbers(visible);
           return fill(h.several, { said });
         }
       }
@@ -356,7 +404,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
 
   /** What she said, as an answer to the question being asked. Null if it isn't one. */
   const answerQuestion = useCallback(
-    (question: FormQuestion, command: VoiceCommand | null): string | null => {
+    (question: FormQuestion, command: VoiceCommand | null, said: string): string | null => {
       const guide = readGuideCommand(command?.kind === 'name' ? command.attempts[0].words.join(' ') : '');
       if (guide === 'skip') return move(1);
       if (guide === 'back') return move(-1);
@@ -365,10 +413,30 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
         ask(question);
         return '';
       }
-      if (guide === 'done' && question.kind === 'checks') return move(1);
+      if (question.kind === 'checks' && (guide === 'done' || isDoneWithin(said))) return move(1);
+      // Several numbers at once, like "two and nine": explicit, so checked straight away.
+      const numbers = question.kind === 'checks' && !numberedNow.current ? readNumberList(said) : null;
+      if (numbers) {
+        const picked = numbers.map((n) => question.choices[n - 1]).filter(Boolean);
+        if (picked.length === 0) return fill(h.noNumber, { n: numbers[0] });
+        return picked.map((choice) => answerWith(question, choice, 'check')).join(' ');
+      }
       if (question.kind === 'ask' && question.choices.length === 1) {
         if (guide === 'yes') return answerWith(question, question.choices[0]);
-        if (guide === 'no') return move(1);
+        if (guide === 'no') {
+          const message = move(1);
+          // "No" on the step's last question: nothing is skipped to, so say how to go on.
+          return message === g.last ? fill(g.noLater, { name: question.choices[0].name }) : message;
+        }
+      }
+      // "Yes" and "no" for a question whose buttons mean yes and no (the Questions step's cards).
+      const yesNo = guide === 'yes' || guide === 'no' ? guide : readYesNoWithin(said);
+      if (yesNo) {
+        const attribute = yesNo === 'yes' ? 'data-voice-yes' : 'data-voice-no';
+        const button = question.choices.find((choice) => choice.element.hasAttribute(attribute));
+        if (button) return answerWith(question, button);
+        const option = question.kind === 'choice' ? question.choices.find((choice) => choiceNamed(choice, yesNo)) : undefined;
+        if (option) return answerWith(question, option);
       }
       // A choice's number, from the numbered list in the bar.
       if (command?.kind === 'number' && !numberedNow.current && question.kind !== 'ask') {
@@ -406,18 +474,22 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
         if (answer === 'no') return move(1);
       }
       if (question.kind === 'checks') {
+        // A sworn form: boxes her sentence seems to mean are only checked once she says yes.
+        // The boxes she named in full; only if none, the one her words clearly point to
+        // ("he harassed me" is Harassment). Several equally likely: none suggested.
         const named = namedInFull(said, names);
-        if (named.length === 0) return null;
-        for (const index of named) {
-          const choice = question.choices[index];
-          actOn({ element: choice.element, kind: 'checkbox', names: [choice.name], exactOnly: false }, 'check');
-        }
-        setPageVersion((version) => version + 1);
-        return fill(g.checkedSome, { names: quoteList(named.map((index) => names[index]), g.and) });
+        const loose = named.length > 0 ? null : pickMentionedChoice(sameMeaning(said), names);
+        const indexes = (named.length > 0 ? named : loose?.kind === 'one' ? [loose.index] : []).filter(
+          (index) => !question.choices[index].checked,
+        );
+        if (indexes.length === 0) return null;
+        const choices = indexes.map((index) => question.choices[index]);
+        pendingChecks.current = { container: question.container, choices };
+        return fill(g.confirmChecks, { names: quoteList(choices.map((choice) => choice.name), g.and) });
       }
       // "When did it happen?" takes a date instead (see answerWhen).
       if (question.kind === 'choice' && !question.when) {
-        const pick = pickMentionedChoice(said, names);
+        const pick = pickMentionedChoice(sameMeaning(said), names);
         if (pick.kind === 'one') {
           answerWith(question, question.choices[pick.index]);
           return fill(g.understood, { name: names[pick.index] });
@@ -454,6 +526,62 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
     [answerWith],
   );
 
+  /** "Erase that": takes back her last answer, the words added to a box or the box she checked. */
+  const eraseLast = useCallback((): string => {
+    const last = lastAnswer.current;
+    lastAnswer.current = null;
+    if (last?.kind === 'box' && last.field.isConnected && last.field.value === last.after) {
+      fillIn(last.field, last.before);
+      lastAsked.current = { element: null, at: 0 };
+      // Ask that question again, so she can answer it again.
+      ask(readQuestion(last.container));
+      return g.erased;
+    }
+    if (last?.kind === 'check' && last.element.isConnected && (last.element as HTMLInputElement).checked) {
+      last.element.click();
+      setPageVersion((version) => version + 1);
+      return fill(h.unchecked, { name: last.name });
+    }
+    return g.nothingToErase;
+  }, [ask]);
+
+  /** "What does repeated harassment mean?": opens the plain-language definition, if the page has one. */
+  const explain = useCallback((about: string): string => {
+    const terms = Array.from(document.querySelectorAll<HTMLElement>('main .term, main .term-icon'));
+    const asked = sameMeaning(about).split(' ').filter(Boolean);
+    const term = terms.find((button) => {
+      const name = sameMeaning(visibleText(button) || button.getAttribute('aria-label') || '');
+      return asked.length > 0 && asked.every((word) => name.split(' ').includes(word));
+    });
+    const definition = term && document.getElementById(term.getAttribute('aria-describedby') ?? '');
+    if (!term || !definition) return g.noExplanation;
+    bringIntoView(term);
+    term.click();
+    return definition.textContent?.trim() || g.noExplanation;
+  }, []);
+
+  /** A box with no microphone of its own: her phrase goes straight in. */
+  const answerDirectly = useCallback(
+    (question: FormQuestion, said: string): string => {
+      const field = question.field as HTMLInputElement | HTMLTextAreaElement;
+      const before = field.value;
+      let value: string;
+      if (field instanceof HTMLInputElement && field.type === 'number') {
+        const n = readNumberWithin(said);
+        if (n === null) return g.notANumber;
+        value = String(n);
+      } else {
+        value = before ? `${before.replace(/\s+$/, '')} ${said}` : said;
+      }
+      bringIntoView(field);
+      fillIn(field, value);
+      lastAnswer.current = { kind: 'box', container: question.container, field, before, after: field.value };
+      continueAfter(question.container);
+      return fill(g.boxAdded, { words: said });
+    },
+    [continueAfter],
+  );
+
   const dictationStop = useRef<() => void>(() => {});
 
   // `reason` is set when it turns itself off, so the bar can say why.
@@ -467,7 +595,13 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
       setStopped(reason);
       setQuestion(null);
       showNumbers(null);
+      lastAnswer.current = null;
+      pendingChecks.current = null;
+      direct.current = null;
+      setSpoken(reason ?? g.announceOff);
       dictationStop.current();
+      // Focus would be lost with the bar: put it on the switch that turns it back on.
+      if (!reason) setTimeout(() => document.querySelector<HTMLElement>('.hands-free-switch')?.focus(), 0);
     },
     [setQuestion, showNumbers],
   );
@@ -488,8 +622,51 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
 
       const current = questionNow.current;
       const question = current?.isConnected ? readQuestion(current) : null;
+      const guide = readGuideCommand(said);
+
+      // Check boxes waiting for her "yes".
+      const pending = pendingChecks.current;
+      pendingChecks.current = null;
+      if (pending && pending.container === current) {
+        const answer = guide === 'yes' || guide === 'no' ? guide : readYesNoWithin(said);
+        if (answer === 'yes') {
+          setMessage(pending.choices.map((choice) => answerWith(question!, choice, 'check')).join(' '));
+          return;
+        }
+        if (answer === 'no') {
+          setMessage(g.notCheckedAfterAll);
+          return;
+        }
+      }
+      // A question she asks is never an answer: "what does stalking mean?" explains it.
+      const asked = readQuestionAsked(said);
+      if (asked && guide !== 'whatNow') {
+        setMessage(asked.about ? explain(asked.about) : g.noExplanation);
+        return;
+      }
+      if (guide === 'erase') {
+        setMessage(eraseLast());
+        return;
+      }
+      if (guide === 'whatNow') {
+        if (question) {
+          lastAsked.current = { element: null, at: 0 };
+          ask(question);
+          setMessage(g.whatNow);
+        } else {
+          const next = document.querySelector<HTMLElement>('main .btn-primary');
+          setMessage(next ? fill(g.whatNowNoQuestion, { name: visibleText(next) }) : h.listening);
+        }
+        return;
+      }
+      // A box without its own microphone: anything that isn't a command is her answer.
+      if (question?.kind === 'text' && direct.current === question.container && !readBoxCommand(said) && !guide) {
+        setMessage(answerDirectly(question, said));
+        return;
+      }
+
       // The question first, then the fixed words, then anything on the screen by name.
-      const answer = question ? (answerQuestion(question, command) ?? answerInWords(question, said)) : null;
+      const answer = question ? (answerQuestion(question, command, said) ?? answerInWords(question, said)) : null;
       if (answer !== null) {
         setMessage(answer);
         return;
@@ -530,9 +707,26 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
         setMessage(g.notChecked);
         return;
       }
+      if (question && question.choices.length === 0) {
+        setMessage(g.notUnderstoodBox);
+        return;
+      }
       setMessage(question ? g.notUnderstood : fill(h.notFound, { said }));
     },
-    [answerQuestion, answerInWords, answerWhen, askModelForChoice, continueAfter, respondToCommand, turnOff],
+    [
+      answerDirectly,
+      answerQuestion,
+      answerInWords,
+      answerWhen,
+      answerWith,
+      askModelForChoice,
+      continueAfter,
+      eraseLast,
+      explain,
+      respondToCommand,
+      turnOff,
+      ask,
+    ],
   );
 
   const dictation = useDictation(handlePhrase);
@@ -553,6 +747,8 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
     setHeard('');
     setMessage('');
     setStopped(null);
+    lastSpokenQuestion.current = null;
+    setSpoken(g.announceOn);
     // Started right away, inside the click: the first time, the browser
     // allows the speech download only then. The model too, if it is used.
     void start();
@@ -564,28 +760,34 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
   // A box she named, or a box being asked, said into by voice.
   const takeSpokenCommand = useCallback(
     (said: string): boolean => {
-      if (!onNow.current || !isBoxCommand(said)) return false;
+      const command = onNow.current ? readBoxCommand(said) : null;
+      if (!command) return false;
       answering.current = null;
       setHeard(said);
       setTimeout(() => {
         if (!onNow.current) return;
-        if (readVoiceCommand(said)?.kind === 'stopListening') {
+        if (command === 'stop') {
           turnOff();
           return;
         }
-        const guide = readGuideCommand(said);
-        if (guide === 'repeat') {
+        if (command === 'erase') {
+          setMessage(eraseLast());
+          return;
+        }
+        if (command === 'repeat' || command === 'hold') {
+          // "Hold on, someone's at the door": nothing goes in; the box listens again.
           const current = questionNow.current;
           const question = current?.isConnected ? readQuestion(current) : null;
           lastAsked.current = { element: null, at: 0 };
           ask(question);
+          if (command === 'hold') setMessage(g.holding);
           return;
         }
-        setMessage(move(guide === 'back' ? -1 : 1));
+        setMessage(move(command === 'back' ? -1 : 1));
       }, 0);
       return true;
     },
-    [ask, move, turnOff],
+    [ask, eraseLast, move, turnOff],
   );
 
   // Keep listening while it is on, whenever no other microphone is.
@@ -612,7 +814,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
 
   // A blocked microphone or a failed download won't fix itself.
   useEffect(() => {
-    if (!onNow.current || (error !== 'blocked' && error !== 'install')) return;
+    if (!onNow.current || (error !== 'blocked' && error !== 'install' && error !== 'slow')) return;
     turnOff(copy.voice.errors[error]);
   }, [error, turnOff]);
 
@@ -625,12 +827,16 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
     wasPaused.current = paused;
     if (!resumed || !on) return;
     const timer = setTimeout(() => {
+      // A box is still tidying her words: the next resume decides.
+      if (isFieldWorking()) return;
       const box = answering.current;
       answering.current = null;
       setHeard('');
       if (!box || !box.field.isConnected) return;
       if (box.field.value !== box.before) {
-        setMessage('');
+        const added = box.field.value.startsWith(box.before) ? box.field.value.slice(box.before.length).trim() : box.field.value;
+        lastAnswer.current = { kind: 'box', container: box.container, field: box.field, before: box.before, after: box.field.value };
+        setMessage(fill(g.boxAdded, { words: added }));
         continueAfter(box.container);
       } else if (box.container === questionNow.current) {
         setMessage(g.noAnswer);
@@ -672,6 +878,15 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
     };
   }, [on, ask]);
 
+  // Screen readers hear each new question, and what she can say.
+  const lastSpokenQuestion = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!on || !questionElement?.isConnected || lastSpokenQuestion.current === questionElement) return;
+    lastSpokenQuestion.current = questionElement;
+    const question = readQuestion(questionElement);
+    if (question) setSpoken(`${question.prompt} ${sayLine(question, false)}`.trim());
+  }, [on, questionElement]);
+
   // The question as it is on the page now, and where it is among this step's questions.
   const { question, questionNumber, questionCount } = useMemo(() => {
     void pageVersion;
@@ -692,6 +907,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
       on,
       paused,
       preparing: status === 'preparing',
+      direct: questionElement !== null && direct.current === questionElement,
       engine: dictation.engine,
       pending: dictation.pending,
       heard,
@@ -731,7 +947,11 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <HandsFreeContext.Provider value={value}>{children}</HandsFreeContext.Provider>;
+  return (
+    <HandsFreeContext.Provider value={value}>
+      {children}
+    </HandsFreeContext.Provider>
+  );
 }
 
 /** The switch in the header that turns voice control on and off. Shown only where it works. */
@@ -887,6 +1107,7 @@ export function HandsFreeBar() {
   const { preparing, pending, heard, message, helpOpen, numbered, questionNumber, questionCount } = handsFree;
   const words = answeringInBox ? '' : pending || heard;
   const showChoices = question && question.kind !== 'ask' && question.choices.length > 0;
+  const context = question ? questionContext(question) : '';
 
   return (
     <>
@@ -896,16 +1117,40 @@ export function HandsFreeBar() {
             <MicrophoneIcon />
           </span>
           <div className="hands-free-text">
+            {/* What she just said and what it did: about her last answer, so it comes first. */}
+            <div className={words || message ? 'hands-free-last' : 'hands-free-last is-empty'}>
+              {/* Hidden from screen readers: it changes with every word. */}
+              {words && (
+                <p className="hands-free-heard" aria-hidden="true">
+                  {fill(h.heard, { said: words === '…' ? copy.voice.hearingWhisper : words })}
+                </p>
+              )}
+              <p className="dictation-status" role="status">
+                {message}
+              </p>
+            </div>
             {question ? (
               <>
                 {/* Not on a screen with one question, like each "Your situation" question. */}
-                {questionNumber >= 0 && questionCount > 1 && (
-                  <p className="hands-free-progress">{fill(g.progress, { n: questionNumber + 1, total: questionCount })}</p>
+                {(context || (questionNumber >= 0 && questionCount > 1)) && (
+                  <p className="hands-free-progress">
+                    {[context, questionNumber >= 0 && questionCount > 1 ? fill(g.progress, { n: questionNumber + 1, total: questionCount }) : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
                 )}
                 <p className="hands-free-question">{question.prompt}</p>
                 {question.hint && <p className="hands-free-hint">{question.hint}</p>}
-                <p className="hands-free-say">{preparing ? preparingNote(handsFree.engine) : sayLine(question, answeringInBox)}</p>
-                {showChoices && (
+                <p className="hands-free-say">
+                  {preparing
+                    ? preparingNote(handsFree.engine)
+                    : numbered
+                      ? h.sayNumber
+                      : handsFree.direct
+                        ? g.sayDirect
+                        : sayLine(question, answeringInBox)}
+                </p>
+                {showChoices && !numbered && (
                   <ol className="hands-free-choices">
                     {question.choices.map((choice, index) => (
                       <li key={`${index}-${choice.name}`} className={choice.checked ? 'is-chosen' : undefined}>
@@ -919,15 +1164,6 @@ export function HandsFreeBar() {
             ) : (
               <p className="hands-free-state">{preparing ? preparingNote(handsFree.engine) : h.listening}</p>
             )}
-            {/* Hidden from screen readers: it changes with every word. */}
-            {words && (
-              <p className="hands-free-heard" aria-hidden="true">
-                {fill(h.heard, { said: words })}
-              </p>
-            )}
-            <p className="dictation-status" role="status">
-              {message}
-            </p>
             {question && <p className="hands-free-moves">{g.moves}</p>}
           </div>
           <div className="hands-free-actions">

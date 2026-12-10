@@ -3,6 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   isBoxCommand,
+  isDoneWithin,
+  readBoxCommand,
+  readNumberList,
+  readNumberWithin,
+  readQuestionAsked,
+  sameMeaning,
   matchName,
   namedInFull,
   normalize,
@@ -403,5 +409,79 @@ describe('picking among similar choices', () => {
     expect(pick('he lives down the road', ['We lived together in an intimate relationship', 'We are or were married'])).toBe(
       'none',
     );
+  });
+});
+
+describe('from persona testing: what a voice-only user really says', () => {
+  it.each([
+    ['skip', 'skip'],
+    ['wait go back, that\'s not what I meant', 'erase'],
+    ['okay go back to the questions', 'back'],
+    ['delete that', 'erase'],
+    ['scratch that', 'erase'],
+    ['hold on, someone\'s at the door', 'hold'],
+    ['one second', 'hold'],
+    ['stop listening', 'stop'],
+  ])('in a box, "%s" is %s, not an answer', (phrase, command) => {
+    expect(readBoxCommand(phrase)).toBe(command);
+  });
+
+  it.each(['he told me to go back home', 'my sister', 'none', 'no', 'he said wait', 'outside my building'])(
+    'in a box, "%s" is an answer',
+    (phrase) => {
+      expect(readBoxCommand(phrase)).toBeNull();
+    },
+  );
+
+  it('hears questions, which must never pick an answer', () => {
+    expect(readQuestionAsked('what does repeated harassment mean')).toEqual({ about: 'repeated harassment' });
+    expect(readQuestionAsked("what's a protection order")).toEqual({ about: 'protection order' });
+    expect(readQuestionAsked('is that bad?')).toEqual({ about: '' });
+    expect(readQuestionAsked('he hurt me')).toBeNull();
+    expect(readQuestionAsked('stalking')).toBeNull();
+  });
+
+  it('reads the same answer in other words', () => {
+    expect(sameMeaning('at my apartment')).toBe('at my home');
+    expect(sameMeaning("I don't know")).toBe('not sure');
+    expect(sameMeaning('yeah I told him three times')).toBe('yes i told him three times');
+    expect(sameMeaning('it is for myself')).toBe('it is for me');
+  });
+
+  it('reads several numbers, "done" in a sentence, and a number in a sentence', () => {
+    expect(readNumberList('two and nine')).toEqual([2, 9]);
+    expect(readNumberList('1, 3 and 5')).toEqual([1, 3, 5]);
+    expect(readNumberList('2')).toBeNull();
+    expect(readNumberList('two days ago')).toBeNull();
+    expect(isDoneWithin("okay that's it, done")).toBe(true);
+    expect(isDoneWithin("that's everything")).toBe(true);
+    expect(isDoneWithin('he was done with me')).toBe(false);
+    expect(readNumberWithin("he's about forty")).toBe(40);
+    expect(readNumberWithin('thirty five')).toBe(35);
+    expect(readNumberWithin('she is 7')).toBe(7);
+    expect(readNumberWithin('no idea')).toBeNull();
+  });
+
+  it('picks "Me" from "it\'s for me", and the right place from "at my apartment"', () => {
+    const who = ['Me', 'My child, or a child I am the guardian of', 'Someone asked the court for an order against me'];
+    const pick = (phrase: string, names: string[]) => {
+      const result = pickMentionedChoice(phrase, names);
+      return result.kind === 'one' ? names[result.index] : result.kind;
+    };
+    expect(pick("it's for me", who)).toBe('Me');
+    expect(pick(sameMeaning('for myself'), who)).toBe('Me');
+    expect(pick(sameMeaning('at my apartment'), ['At or near my home', 'At or near my work', 'At or near my school'])).toBe(
+      'At or near my home',
+    );
+    expect(pick(sameMeaning('it was for my kid'), who)).toBe('My child, or a child I am the guardian of');
+  });
+
+  it('reads "remove harassment" and "take off harassment" as unchecking', () => {
+    const attempts = (phrase: string) => {
+      const command = readVoiceCommand(phrase);
+      return command?.kind === 'name' ? command.attempts : [];
+    };
+    expect(attempts('remove harassment').at(-1)).toEqual({ words: ['harassment'], action: 'uncheck' });
+    expect(attempts('take off harassment').at(-1)).toEqual({ words: ['harassment'], action: 'uncheck' });
   });
 });

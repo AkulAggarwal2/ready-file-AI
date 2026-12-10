@@ -75,7 +75,12 @@ export function ReviewStep() {
           <Glossed text={c.formSource} />
         </p>
         <div className="button-row">
-          <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: 'goTo', step: 'forms' })}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => dispatch({ type: 'goTo', step: 'forms' })}
+            {...{ [ASK_ATTRIBUTE]: copy.voice.handsFree.ask.toForms }}
+          >
             {c.toForms}
           </button>
         </div>

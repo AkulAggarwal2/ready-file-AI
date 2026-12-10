@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { copy, fill } from '../src/content';
 import { leaveSite } from '../src/safety/leaveSite';
 import { useInactivityTimeout, VOICE_ACTIVITY_EVENT } from '../src/safety/useInactivityTimeout';
+import glossaryJson from '../content/glossary.json';
 import routingJson from '../content/routing.json';
 import { begin, renderApp, toStart, type User } from './helpers';
 import {
@@ -287,8 +288,11 @@ describe('answering the questions in order', () => {
     await say("he didn't hurt me");
     expect(box('caused-harm')).not.toBeChecked();
     expect(barSays()).toBe(g.notChecked);
-    // In a sentence: only the one she named in full.
+    // In a sentence: only the one she named in full, and only once she says yes.
     await say('he threatened to hurt me');
+    expect(box('threatened-harm')).not.toBeChecked();
+    expect(barSays()).toBe(fill(g.confirmChecks, { names: `“${copy.incident.acts['threatened-harm']}”` }));
+    await say('yes');
     expect(box('threatened-harm')).toBeChecked();
     expect(box('caused-harm')).not.toBeChecked();
     await say('hurt me');
@@ -451,7 +455,7 @@ describe('answering the questions in order', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: copy.incident.placeLabel })).toHaveValue('the parking lot'));
   });
 
-  it('waits while her words are tidied, then moves on', async () => {
+  it('waits while her words are tidied, then moves on', { timeout: 20000 }, async () => {
     // A model that takes a moment to tidy.
     installModel({
       answer: () => new Promise<string>((resolve) => setTimeout(() => resolve(modelAnswer(true, 'Outside my gym.')), 200)),
@@ -464,8 +468,8 @@ describe('answering the questions in order', () => {
     await say('um outside my gym');
     const place = screen.getByRole('textbox', { name: copy.incident.placeLabel });
     // A pause, then a slow model: more time when the whole suite runs at once.
-    await waitFor(() => expect(place).not.toHaveValue(''), { timeout: 3000 });
-    await nowAsking(copy.incident.howLabel, 3000);
+    await waitFor(() => expect(place).not.toHaveValue(''), { timeout: 8000 });
+    await nowAsking(copy.incident.howLabel, 8000);
     expect(barSays()).not.toBe(g.noAnswer);
   });
 
@@ -483,7 +487,8 @@ describe('answering the questions in order', () => {
     await say('skip');
     await nowAsking(hf.ask.start);
     await say('no');
-    expect(barSays()).toBe(g.last);
+    // Nothing comes after it: she is told how to go on.
+    expect(barSays()).toBe(fill(g.noLater, { name: copy.start.begin }));
     await user.click(screen.getByRole('button', { name: copy.start.begin }));
     await nowAsking(hf.ask.addIncident);
   });
@@ -582,8 +587,9 @@ describe('saying what she sees', () => {
     await say('99');
     expect(barSays()).toBe(fill(hf.noNumber, { n: 99 }));
 
-    // In the header: 1 is voice control, 2 is dark mode.
-    await say('two');
+    // In the header: voice control itself gets no number (a number must never
+    // turn it off), so 1 is dark mode.
+    await say('one');
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.querySelectorAll('.voice-number')).toHaveLength(0);
   });
@@ -657,5 +663,146 @@ describe('the inactivity timer', () => {
     act(() => vi.advanceTimersByTime(1_500));
     expect(result.current.secondsLeft).toBe(2);
     expect(onTimeout).not.toHaveBeenCalled();
+  });
+});
+
+describe('from persona testing: a voice-only user', () => {
+  const glossary = (glossaryJson as unknown as { terms: { id: string; definition: string }[] }).terms;
+
+  it('says what went into a box, and "erase that" takes it out and asks again', async () => {
+    const user = renderApp();
+    await onIncidentCard(user);
+    await say('skip');
+    await say('skip');
+    await nowAsking(copy.incident.placeLabel);
+    await say('outside my building okay');
+    const place = screen.getByRole('textbox', { name: copy.incident.placeLabel });
+    await waitFor(() => expect(place).toHaveValue('outside my building okay'));
+    await waitFor(() => expect(barSays()).toBe(fill(g.boxAdded, { words: 'outside my building okay' })));
+    await nowAsking(copy.incident.howLabel);
+
+    await say('erase that');
+    await waitFor(() => expect(place).toHaveValue(''));
+    expect(barSays()).toBe(g.erased);
+    await nowAsking(copy.incident.placeLabel);
+  });
+
+  it('adds nothing for "hold on, someone\'s at the door", and keeps listening', async () => {
+    const user = renderApp();
+    await onIncidentCard(user);
+    await say('skip');
+    await say('skip');
+    await nowAsking(copy.incident.placeLabel);
+    await say("hold on, someone's at the door");
+    await waitFor(() => expect(barSays()).toBe(g.holding));
+    expect(screen.getByRole('textbox', { name: copy.incident.placeLabel })).toHaveValue('');
+    expect(asking()).toBe(copy.incident.placeLabel);
+    await say('the parking lot');
+    await waitFor(() => expect(screen.getByRole('textbox', { name: copy.incident.placeLabel })).toHaveValue('the parking lot'));
+  });
+
+  it('treats "wait, go back, that\'s not what I meant" said into a box as erasing, not an answer', async () => {
+    const user = renderApp();
+    await onIncidentCard(user);
+    await say('skip');
+    await say('skip');
+    await nowAsking(copy.incident.placeLabel);
+    await say('the parking lot');
+    await nowAsking(copy.incident.howLabel);
+    await say('skip');
+    await nowAsking(copy.incident.descriptionLabel);
+    await say("wait go back, that's not what I meant");
+    await nowAsking(copy.incident.placeLabel);
+    expect(screen.getByRole('textbox', { name: copy.incident.placeLabel })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: copy.incident.descriptionLabel })).toHaveValue('');
+  });
+
+  it('explains a word she asks about, and never checks it', async () => {
+    const user = renderApp();
+    await onStart(user);
+    await say('what does stalking mean');
+    expect(screen.getByRole('checkbox', { name: copy.start.grounds.stalking })).not.toBeChecked();
+    const stalking = glossary.find((entry) => entry.id === 'stalking')!;
+    expect(barSays()).toContain(stalking.definition);
+    expect(asking()).toBe(copy.start.groundsLegend);
+  });
+
+  it('asks before checking a box from a sentence, and "erase that" unchecks it', async () => {
+    const user = renderApp();
+    await onStart(user);
+    const harassment = screen.getByRole('checkbox', { name: copy.start.grounds.harassment });
+    await say('he harassed me at work');
+    expect(harassment).not.toBeChecked();
+    expect(barSays()).toBe(fill(g.confirmChecks, { names: `“${copy.start.grounds.harassment}”` }));
+    await say('no');
+    expect(harassment).not.toBeChecked();
+    expect(barSays()).toBe(g.notCheckedAfterAll);
+
+    await say('harassment');
+    expect(harassment).toBeChecked();
+    await say('erase that');
+    expect(harassment).not.toBeChecked();
+  });
+
+  it('checks several boxes by number at once, and hears "that\'s it, done"', async () => {
+    const user = renderApp();
+    await onStart(user);
+    const boxes = screen.getAllByRole('checkbox');
+    await say('one and three');
+    expect(boxes[0]).toBeChecked();
+    expect(boxes[2]).toBeChecked();
+    expect(boxes[1]).not.toBeChecked();
+    await say("okay that's it, done");
+    await nowAsking(copy.start.relationshipLabel);
+  });
+
+  it('understands "it\'s for me" and "yeah" on a Yes/No list', async () => {
+    const user = renderApp();
+    await turnOn(user);
+    await say("it's for me");
+    await nowAsking(routingJson.nodes.meWhat.question);
+  });
+
+  it('answers a Questions-step card with yes or no', async () => {
+    const user = renderApp();
+    await begin(user, 'Stalking');
+    await user.click(screen.getByRole('button', { name: copy.organize.confirm }));
+    await user.click(screen.getByRole('button', { name: copy.story.next }));
+    await user.click(voiceSwitch());
+    await microphone();
+    const toggles = document.querySelectorAll<HTMLElement>('.question-toggle');
+    await waitFor(() => expect(toggles[0]).toHaveAttribute('aria-expanded', 'true'));
+    await say('nope');
+    await waitFor(() => expect(within(toggles[0]).getByText(copy.check.answered)).toBeInTheDocument());
+  });
+
+  it('"what happens now?" asks the question again', async () => {
+    const user = renderApp();
+    await onStart(user);
+    await say('what happens now');
+    expect(barSays()).toBe(g.whatNow);
+    expect(asking()).toBe(copy.start.groundsLegend);
+  });
+
+  it('tells screen readers when it turns on, each new question, and when it turns off', async () => {
+    const user = renderApp();
+    await turnOn(user);
+    const updates = screen.getByRole('status', { name: copy.common.liveRegionLabel });
+    await waitFor(() => expect(updates.textContent).toContain(routingJson.nodes.who.question));
+    await user.click(within(bar()!).getByRole('button', { name: hf.stop }));
+    expect(updates).toHaveTextContent(g.announceOff);
+    // Focus isn't lost with the bar: it goes to the switch that turns voice control back on.
+    await waitFor(() => expect(voiceSwitch()).toHaveFocus());
+  });
+
+  it('never puts a number badge on its own switch or bar', async () => {
+    const user = renderApp();
+    await turnOn(user);
+    await say('show numbers');
+    const numbered = document.querySelectorAll('.voice-number');
+    expect(numbered.length).toBeGreaterThan(0);
+    // The bar shows "say a number", not its own numbered list, while badges show.
+    expect(document.querySelector('.hands-free-choices')).toBeNull();
+    expect(document.querySelector('.hands-free-say')?.textContent).toBe(hf.sayNumber);
   });
 });

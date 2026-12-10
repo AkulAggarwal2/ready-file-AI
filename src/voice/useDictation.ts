@@ -73,6 +73,9 @@ let fieldsWorking = 0;
 
 const microphoneOn = () => activeListener !== null || fieldsWorking > 0;
 
+/** True right now if a field is still working on what she said (tidying it). */
+export const isFieldWorking = () => fieldsWorking > 0;
+
 /**
  * True while any field, the incident questions, or voice control is
  * listening, or a field is still tidying what she said.
