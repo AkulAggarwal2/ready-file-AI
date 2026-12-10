@@ -274,3 +274,61 @@ describe('when the sound itself stops', () => {
     expect(results.at(-1)).toEqual([{ text: 'He waited by my car.', isFinal: true }]);
   });
 });
+
+describe("Whisper's download, with a fake worker", () => {
+  // What the next fake worker answers when asked to load: 'failed', or how long the speed test took.
+  const replies: ('failed' | number)[] = [];
+
+  class FakeWorker {
+    onmessage: ((event: { data: unknown }) => void) | null = null;
+    onerror: ((event: { message: string }) => void) | null = null;
+    postMessage(message: { type: string }) {
+      if (message.type !== 'load') return;
+      const reply = replies.shift();
+      setTimeout(() =>
+        this.onmessage?.({ data: reply === 'failed' ? { type: 'failed', reason: 'network' } : { type: 'loaded', testMs: reply } }),
+      );
+    }
+    terminate() {}
+  }
+
+  async function freshEngine() {
+    vi.useRealTimers();
+    vi.resetModules();
+    vi.stubGlobal('Worker', FakeWorker);
+    vi.stubGlobal('AudioContext', class {});
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => ({}) }, configurable: true });
+    return import('../src/voice/whisper/engine');
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true });
+    replies.length = 0;
+  });
+
+  it('tries the download again after it failed (a dropped connection)', async () => {
+    const engine = await freshEngine();
+    replies.push('failed', 300);
+    expect(await engine.installWhisper()).toBe(false);
+    expect(engine.whisperProblem()).toBe('failed');
+    // Still offered: the next press tries again.
+    expect(engine.whisperStatus()).toBe('downloadable');
+    expect(await engine.installWhisper()).toBe(true);
+    expect(engine.whisperStatus()).toBe('available');
+    // And it no longer says it failed.
+    expect(engine.whisperProblem()).toBeNull();
+  });
+
+  it('is not offered again on a computer too slow for it', async () => {
+    const engine = await freshEngine();
+    const changed = vi.fn();
+    engine.watchWhisper(changed);
+    replies.push(60000);
+    expect(await engine.installWhisper()).toBe(false);
+    expect(engine.whisperProblem()).toBe('slow');
+    expect(engine.canUseWhisper()).toBe(false);
+    expect(engine.whisperStatus()).toBe('unavailable');
+    expect(changed).toHaveBeenCalled();
+  });
+});
