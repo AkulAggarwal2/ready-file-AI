@@ -7,3 +7,11 @@ dist
 # Voice lab: downloaded models and runtime (node scripts/fetch-voice-models.mjs)
 voice-lab/files/models/
 voice-lab/files/ort/
+
+# Python assistant
+.env
+assistant/.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

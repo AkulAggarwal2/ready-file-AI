@@ -22,6 +22,11 @@ export const WHEN_EXACT_ATTRIBUTE = 'data-voice-when-exact';
 export const WHEN_APPROX_ATTRIBUTE = 'data-voice-when-approx';
 // Parts of the page that hold no questions (like voice control's own offer).
 export const NO_QUESTIONS_ATTRIBUTE = 'data-voice-no-questions';
+// On a form with one pick-one question and a Continue button: once she picks,
+// voice control presses Continue for her, so she isn't asked twice.
+export const AUTO_SUBMIT_ATTRIBUTE = 'data-voice-auto-submit';
+// Glossary definitions (src/ui/Term.tsx): buttons inside question text, not answers.
+const DEFINITION_SELECTOR = '.term, .term-icon';
 
 export type QuestionKind =
   // Pick one: radio buttons or a list.
@@ -57,6 +62,8 @@ export interface FormQuestion {
   opener: HTMLElement | null;
   // For "When did it happen?": where a spoken date goes.
   when: { exact: string; approx: string } | null;
+  // The Continue button to press once she picks (AUTO_SUBMIT_ATTRIBUTE).
+  continueButton: HTMLButtonElement | null;
 }
 
 const QUESTION_SELECTOR = `fieldset, select, textarea, input, [${ASK_ATTRIBUTE}]`;
@@ -102,6 +109,7 @@ function readFieldset(fieldset: HTMLFieldSetElement): FormQuestion | null {
     choices: usable.map(inputChoice).filter((choice) => choice.name),
     opener: null,
     when: null,
+    continueButton: null,
   };
 }
 
@@ -120,6 +128,7 @@ function readSelect(select: HTMLSelectElement): FormQuestion {
       .map((option) => ({ name: option.text.trim(), element: select, option, checked: option.selected })),
     opener: null,
     when: exact && approx ? { exact, approx } : null,
+    continueButton: null,
   };
 }
 
@@ -129,7 +138,10 @@ function readAsk(container: HTMLElement): FormQuestion {
     container instanceof HTMLButtonElement
       ? [container]
       : Array.from(container.querySelectorAll<HTMLElement>('button')).filter(
-          (button) => !button.hasAttribute(OPEN_ATTRIBUTE) && !button.matches('.voice-field-mic') && isUsable(button),
+          (button) =>
+            !button.hasAttribute(OPEN_ATTRIBUTE) &&
+            !button.matches(`.voice-field-mic, ${DEFINITION_SELECTOR}`) &&
+            isUsable(button),
         );
   const promptElement = container.querySelector(`[${PROMPT_ATTRIBUTE}]`);
   const heading = container.querySelector('h1, h2, h3, legend');
@@ -148,11 +160,21 @@ function readAsk(container: HTMLElement): FormQuestion {
     choices: opener ? [] : buttons.map((button) => ({ name: visibleText(button), element: button, checked: false })),
     opener,
     when: null,
+    continueButton: null,
   };
 }
 
 /** The question this element is, or null if it isn't one. */
 export function readQuestion(element: HTMLElement): FormQuestion | null {
+  const question = readQuestionOnly(element);
+  if (question?.kind === 'choice') {
+    const form = element.closest(`form[${AUTO_SUBMIT_ATTRIBUTE}]`);
+    question.continueButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null;
+  }
+  return question;
+}
+
+function readQuestionOnly(element: HTMLElement): FormQuestion | null {
   if (element.hasAttribute(ASK_ATTRIBUTE)) return readAsk(element);
   if (element instanceof HTMLFieldSetElement) return readFieldset(element);
   if (element instanceof HTMLSelectElement) return readSelect(element);
@@ -171,6 +193,7 @@ export function readQuestion(element: HTMLElement): FormQuestion | null {
       choices: [],
       opener: null,
       when: null,
+      continueButton: null,
     };
   }
   return null;

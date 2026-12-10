@@ -126,8 +126,9 @@ describe('answering an incident by voice', () => {
       act(() => microphone.say(answer));
       await new Promise((resolve) => setTimeout(resolve, 60));
     }
-    for (const label of Object.values(c.acts)) {
-      expect(screen.getByRole('checkbox', { name: label })).not.toBeChecked();
-    }
+    // Every check box on the card (which ones show depends on the kind of order).
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const box of boxes) expect(box).not.toBeChecked();
   });
 });

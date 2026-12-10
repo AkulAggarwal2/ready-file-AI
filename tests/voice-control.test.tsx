@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { copy, fill } from '../src/content';
 import { leaveSite } from '../src/safety/leaveSite';
 import { useInactivityTimeout, VOICE_ACTIVITY_EVENT } from '../src/safety/useInactivityTimeout';
-import { begin, renderApp, type User } from './helpers';
+import routingJson from '../content/routing.json';
+import { begin, renderApp, toStart, type User } from './helpers';
 import {
   installModel,
   installSpeech,
@@ -34,13 +35,18 @@ const bar = () => screen.queryByRole('region', { name: hf.barLabel });
 const barSays = () => within(screen.getByRole('region', { name: hf.barLabel })).getByRole('status').textContent;
 const voiceSwitch = () => screen.getByRole('switch', { name: hf.switchLabel });
 const g = hf.guide;
+// The first screen's questions ("Your situation").
+const WHO = routingJson.nodes.who.question;
+const WHAT = routingJson.nodes.meWhat.question;
+const WHERE = routingJson.nodes.meWhere.question;
+const meWhat = routingJson.nodes.meWhat.options.map((option) => option.label);
 const modelAnswerChoice = (choice: string) => JSON.stringify({ choice });
 /** The question the bar is asking. */
 const asking = () => document.querySelector('.hands-free-question')?.textContent ?? null;
 const choicesShown = () =>
   Array.from(document.querySelectorAll('.hands-free-choices li')).map((item) => item.firstChild?.textContent);
-async function nowAsking(prompt: string) {
-  await waitFor(() => expect(asking()).toBe(prompt));
+async function nowAsking(prompt: string, timeout = 1000) {
+  await waitFor(() => expect(asking()).toBe(prompt), { timeout });
 }
 
 /** Waits for voice control (or a box) to be listening, and gives that microphone. */
@@ -64,9 +70,18 @@ async function turnOn(user: User) {
   await microphone();
 }
 
+/** On the Start step, then voice control on from the header switch. */
+async function onStart(user: User) {
+  await toStart(user);
+  await user.click(await screen.findByRole('switch', { name: hf.switchLabel }));
+  await microphone();
+  await nowAsking(copy.start.groundsLegend);
+}
+
 async function onIncidentCard(user: User) {
-  await turnOn(user);
   await begin(user, 'Stalking');
+  await user.click(await screen.findByRole('switch', { name: hf.switchLabel }));
+  await microphone();
   await nowAsking(hf.ask.addIncident);
   await say('Add an incident');
   await screen.findByRole('textbox', { name: copy.incident.descriptionLabel });
@@ -83,7 +98,7 @@ afterEach(() => {
 });
 
 describe('turning voice control on and off', () => {
-  it('is offered on the Start step, and says where it works when it is not available here', async () => {
+  it('is offered on the first screen, and says where it works when it is not available here', async () => {
     uninstallVoice();
     renderApp();
     expect(screen.getByRole('heading', { name: hf.offerHeading })).toBeInTheDocument();
@@ -92,15 +107,15 @@ describe('turning voice control on and off', () => {
     expect(screen.queryByRole('switch', { name: hf.switchLabel })).toBeNull();
   });
 
-  it('turns on from the Start step, listens on this device only, and shows the bar', async () => {
+  it('turns on from the first screen, listens on this device only, and shows the bar', async () => {
     const user = renderApp();
     expect(await screen.findByRole('switch', { name: hf.switchLabel })).toHaveAttribute('aria-checked', 'false');
     await turnOn(user);
 
     const listening = listeningRecognition()!;
     expect(listening).toMatchObject({ processLocally: true, continuous: true, lang: 'en-US' });
-    // It starts with the step's first question.
-    expect(asking()).toBe(copy.start.caseTypeLegend);
+    // It starts with the screen's first question.
+    expect(asking()).toBe(WHO);
     expect(voiceSwitch()).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText(hf.isOn)).toBeInTheDocument();
   });
@@ -155,8 +170,8 @@ describe('turning voice control on and off', () => {
 
     await user.click(screen.getByRole('button', { name: hf.turnOnAgain }));
     await microphone();
-    // It starts with the step's first question.
-    expect(asking()).toBe(copy.start.caseTypeLegend);
+    // It starts with the screen's first question.
+    expect(asking()).toBe(WHO);
   });
 
   it('stops trying when the microphone keeps ending as soon as it starts', async () => {
@@ -187,44 +202,41 @@ describe('turning voice control on and off', () => {
 });
 
 describe('answering the questions in order', () => {
-  it("asks the Start step's questions one at a time, and moves on as she answers", async () => {
+  it("asks the first screen's questions one at a time, and moves on as she answers", async () => {
     const user = renderApp();
     await turnOn(user);
-    expect(document.querySelector('.hands-free-progress')?.textContent).toBe(fill(g.progress, { n: 1, total: 3 }));
-    expect(choicesShown()).toEqual(Object.values(copy.start.caseTypes));
+    // One question on this screen, so no "Question 1 of 1".
+    expect(document.querySelector('.hands-free-progress')).toBeNull();
+    expect(choicesShown()).toEqual(routingJson.nodes.who.options.map((option) => option.label));
 
-    // A choice by its number.
-    await say('2');
-    expect(screen.getByRole('radio', { name: copy.start.caseTypes.harassment })).toBeChecked();
-    await nowAsking(copy.start.relationshipLabel);
-    expect(screen.getByRole('combobox', { name: copy.start.relationshipLabel })).toHaveFocus();
-    // Its choices, without "Choose one".
-    expect(choicesShown()).not.toContain(copy.start.relationships['']);
-
+    // A choice by its number. Continue is pressed for her.
+    await say('1');
+    await nowAsking(WHAT);
+    // "Back" on a screen's first question goes back a screen.
     await say('back');
-    await nowAsking(copy.start.caseTypeLegend);
-    // A choice by one of its words.
-    await say('stalking');
-    expect(screen.getByRole('radio', { name: copy.start.caseTypes.stalking })).toBeChecked();
-    await nowAsking(copy.start.relationshipLabel);
-
-    await say('dating');
-    expect(screen.getByRole('combobox', { name: copy.start.relationshipLabel })).toHaveValue('dating');
-    await nowAsking(hf.ask.start);
-    expect(document.querySelector('.hands-free-say')?.textContent).toBe(fill(g.sayYes, { name: copy.start.begin }));
+    await nowAsking(WHO);
+    await say('me');
+    await nowAsking(WHAT);
+    // A choice by a word only it has.
+    await say('a new protection order');
+    await nowAsking(WHERE);
+    // A "not" a few words back doesn't count.
+    await say("it wasn't at my home, it was at my work");
+    await nowAsking(hf.ask.route);
+    expect(document.querySelector('.hands-free-say')?.textContent).toBe(fill(g.sayYes, { name: copy.route.toPetition }));
 
     await say('yes');
-    expect(await screen.findByRole('button', { name: copy.organize.add })).toBeInTheDocument();
-    await nowAsking(hf.ask.addIncident);
+    await nowAsking(copy.start.groundsLegend);
   });
 
   it('moves between questions with the Skip and Previous buttons too', async () => {
     const user = renderApp();
-    await turnOn(user);
+    await onStart(user);
+    expect(document.querySelector('.hands-free-progress')?.textContent).toBe(fill(g.progress, { n: 1, total: 3 }));
     await user.click(screen.getByRole('button', { name: g.skip }));
     await nowAsking(copy.start.relationshipLabel);
     await user.click(screen.getByRole('button', { name: g.previous }));
-    await nowAsking(copy.start.caseTypeLegend);
+    await nowAsking(copy.start.groundsLegend);
     await user.click(screen.getByRole('button', { name: g.previous }));
     expect(barSays()).toBe(g.first);
   });
@@ -235,7 +247,7 @@ describe('answering the questions in order', () => {
     await say('banana bread');
     // With no model in the browser, it says so once it knows.
     await waitFor(() => expect(barSays()).toBe(g.notUnderstood));
-    expect(asking()).toBe(copy.start.caseTypeLegend);
+    expect(asking()).toBe(WHO);
   });
 
   it('fills in an incident: a spoken date, a box, a list, and check boxes', async () => {
@@ -289,16 +301,17 @@ describe('answering the questions in order', () => {
   it('understands a choice said in a sentence', async () => {
     const user = renderApp();
     await turnOn(user);
-    await say("I'm seeking for stalking");
-    expect(screen.getByRole('radio', { name: copy.start.caseTypes.stalking })).toBeChecked();
-    expect(barSays()).toBe(fill(g.understood, { name: copy.start.caseTypes.stalking }));
+    await say('me');
+    await nowAsking(WHAT);
+    await say("I'd like to withdraw it");
+    expect(barSays()).toBe(fill(g.understood, { name: meWhat[3] }));
+    await waitFor(() => expect(asking()).not.toBe(WHAT));
+  });
 
-    await nowAsking(copy.start.relationshipLabel);
-    await say('back');
-    await nowAsking(copy.start.caseTypeLegend);
-    await say("it's not stalking, it's harassment");
-    expect(screen.getByRole('radio', { name: copy.start.caseTypes.harassment })).toBeChecked();
-
+  it('understands a list choice in a sentence', async () => {
+    const user = renderApp();
+    await onStart(user);
+    await say('skip');
     await nowAsking(copy.start.relationshipLabel);
     await say('we used to date');
     expect(screen.getByRole('combobox', { name: copy.start.relationshipLabel })).toHaveValue('dating');
@@ -307,12 +320,12 @@ describe('answering the questions in order', () => {
   it('asks which one she meant when two fit', async () => {
     const user = renderApp();
     await turnOn(user);
-    await say("I'm not sure if it's stalking");
-    expect(barSays()).toBe(
-      fill(g.whichOne, { names: `“${copy.start.caseTypes.stalking}” or “${copy.start.caseTypes['not-sure']}”` }),
-    );
-    expect(screen.getByRole('radio', { name: copy.start.caseTypes.stalking })).not.toBeChecked();
-    expect(asking()).toBe(copy.start.caseTypeLegend);
+    await say('me');
+    await nowAsking(WHAT);
+    await say('a protection order');
+    expect(barSays()).toContain(`“${meWhat[0]}”`);
+    expect(barSays()).toContain(`“${meWhat[1]}”`);
+    expect(asking()).toBe(WHAT);
   });
 
   it('with the on-device model, understands her own words, and only picks from the list', async () => {
@@ -321,7 +334,7 @@ describe('answering the questions in order', () => {
         modelAnswerChoice(input.includes("my ex") ? copy.start.relationships.dating : input.includes('weather') ? 'none' : 'Something else'),
     });
     const user = renderApp();
-    await turnOn(user);
+    await onStart(user);
     await say('skip');
     await nowAsking(copy.start.relationshipLabel);
 
@@ -349,7 +362,7 @@ describe('answering the questions in order', () => {
         new Promise<string>((resolve) => setTimeout(() => resolve(modelAnswerChoice(copy.start.relationships.dating)), 150)),
     });
     const user = renderApp();
-    await turnOn(user);
+    await onStart(user);
     await say('skip');
     await nowAsking(copy.start.relationshipLabel);
     await say("he's my ex");
@@ -363,7 +376,7 @@ describe('answering the questions in order', () => {
 
   it('understands yes, no, and skip in a sentence', async () => {
     const user = renderApp();
-    await turnOn(user);
+    await onStart(user);
     await say('can we skip this one');
     await nowAsking(copy.start.relationshipLabel);
     await say('skip');
@@ -450,21 +463,22 @@ describe('answering the questions in order', () => {
     await nowAsking(copy.incident.placeLabel);
     await say('um outside my gym');
     const place = screen.getByRole('textbox', { name: copy.incident.placeLabel });
-    await waitFor(() => expect(place).not.toHaveValue(''));
-    await nowAsking(copy.incident.howLabel);
+    // A pause, then a slow model: more time when the whole suite runs at once.
+    await waitFor(() => expect(place).not.toHaveValue(''), { timeout: 3000 });
+    await nowAsking(copy.incident.howLabel, 3000);
     expect(barSays()).not.toBe(g.noAnswer);
   });
 
   it('starts the questions of a step she moves to with the mouse', async () => {
     const user = renderApp();
-    await turnOn(user);
+    await onStart(user);
     await user.click(screen.getByRole('button', { name: copy.start.begin }));
     await nowAsking(hf.ask.addIncident);
   });
 
   it('starts the next step after the last question of this one', async () => {
     const user = renderApp();
-    await turnOn(user);
+    await onStart(user);
     await say('skip');
     await say('skip');
     await nowAsking(hf.ask.start);

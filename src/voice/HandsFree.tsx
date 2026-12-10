@@ -44,6 +44,8 @@ import {
 
 const h = copy.voice.handsFree;
 const g = h.guide;
+// The words on a screen's own Back button.
+const backName = copy.route.back;
 
 // If listening keeps ending right after it starts, with nothing heard, the
 // microphone isn't working. Stop trying, and say so, instead of looping.
@@ -176,6 +178,19 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
         return '';
       }
       const next = questions[index + step];
+      if (!next && step === -1) {
+        // The first question on this screen: the screen's own Back button, if it has one.
+        const back = findControls().find(
+          (control) =>
+            control.kind === 'button' && control.element.closest('main') && !control.element.closest('nav') && control.names[0] === backName,
+        );
+        if (back) {
+          // The page then changes, and the question on the screen it goes back to is asked.
+          bringIntoView(back.element);
+          back.element.click();
+          return fill(h.pressed, { name: backName });
+        }
+      }
       if (!next) return step === 1 ? g.last : g.first;
       lastAsked.current = { element: null, at: 0 };
       ask(next);
@@ -258,6 +273,9 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
         bringIntoView(choice.element);
         choice.element.click();
       }
+      // A question with its own Continue button: press it once the choice is in.
+      const next = question.continueButton;
+      if (next) setTimeout(() => next.isConnected && next.click(), SETTLE_MS / 2);
       continueAfter(question.container);
       return fill(question.kind === 'ask' ? h.pressed : h.chosen, { name: choice.name });
     },
@@ -358,10 +376,11 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
         return choice ? answerWith(question, choice) : fill(h.noNumber, { n: command.n });
       }
       if (command?.kind === 'name' && question.choices.length > 0) {
-        // Picking one from a list: one telling word is enough. Check boxes
-        // and buttons need more of their name.
-        const lenient = question.kind === 'choice';
-        const candidates = question.choices.map((choice) => ({ names: [choice.name], minCoverage: lenient ? 0.01 : undefined }));
+        // Picking one from a list: here only a whole choice name (or close to
+        // it). Part of a name is left to answerInWords, which asks when two fit.
+        // Check boxes and buttons can be named by most of their words.
+        const wholeOnly = question.kind === 'choice';
+        const candidates = question.choices.map((choice) => ({ names: [choice.name], minCoverage: wholeOnly ? 2 : undefined }));
         const match = matchName(command.attempts, candidates);
         if (match.kind === 'found') return answerWith(question, question.choices[match.index], match.action);
       }
@@ -873,7 +892,8 @@ export function HandsFreeBar() {
           <div className="hands-free-text">
             {question ? (
               <>
-                {questionNumber >= 0 && (
+                {/* Not on a screen with one question, like each "Your situation" question. */}
+                {questionNumber >= 0 && questionCount > 1 && (
                   <p className="hands-free-progress">{fill(g.progress, { n: questionNumber + 1, total: questionCount })}</p>
                 )}
                 <p className="hands-free-question">{question.prompt}</p>

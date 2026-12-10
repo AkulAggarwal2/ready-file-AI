@@ -1,10 +1,12 @@
-import { ACTS, isDateInFuture, YES_NO_UNKNOWN, type Act, type Firsthand } from '../checker';
-import { copy } from '../content';
+import { ACTS, CHILD_ACTS, isDateInFuture, YES_NO_UNKNOWN, type Act, type Firsthand } from '../checker';
+import { copyFor } from '../content';
 import { HOW_OPTIONS, type HowItHappened, type Incident, type IncidentDate } from '../organizer';
 import { todayIso } from '../state/findings';
 import { useAppState } from '../state/AppStateProvider';
 import { WHEN_APPROX_ATTRIBUTE, WHEN_EXACT_ATTRIBUTE } from '../voice/formQuestions';
 import { VoiceField } from '../voice/VoiceField';
+import { useVariant } from '../state/useVariant';
+import { ChoiceHelp, Glossed } from '../ui/Term';
 
 const DATE_KINDS: IncidentDate['kind'][] = ['exact', 'approximate', 'unknown'];
 
@@ -29,13 +31,16 @@ function changeDateKind(date: IncidentDate, kind: IncidentDate['kind']): Inciden
 export function IncidentFields({ incident }: { incident: Incident }) {
   const { dispatch } = useAppState();
   const { id, date } = incident;
+  const variant = useVariant();
+  const copy = copyFor(variant);
   const c = copy.incident;
+  const acts: readonly Act[] = variant === 'child' ? CHILD_ACTS : ACTS;
 
   const update = (changes: Partial<Incident>) => dispatch({ type: 'updateIncident', id, changes });
   const today = todayIso();
   const inFuture = isDateInFuture(date, today);
   const toggleAct = (act: Act, on: boolean) =>
-    update({ acts: ACTS.filter((a) => (a === act ? on : incident.acts.includes(a))) });
+    update({ acts: acts.filter((a) => (a === act ? on : incident.acts.includes(a))) });
 
   // On a wide screen, the short fields sit two to a row (.field-pair), so an
   // open incident takes less scrolling.
@@ -160,16 +165,18 @@ export function IncidentFields({ incident }: { incident: Incident }) {
           {c.actsHint}
         </p>
         <div className="act-grid">
-          {ACTS.map((act) => (
-            <label key={act} className="choice">
-              <input
-                id={actId(id, act)}
-                type="checkbox"
-                checked={incident.acts.includes(act)}
-                onChange={(e) => toggleAct(act, e.target.checked)}
-              />
-              {c.acts[act]}
-            </label>
+          {acts.map((act) => (
+            <ChoiceHelp key={act} text={(c.acts as Record<string, string>)[act]}>
+              <label className="choice">
+                <input
+                  id={actId(id, act)}
+                  type="checkbox"
+                  checked={incident.acts.includes(act)}
+                  onChange={(e) => toggleAct(act, e.target.checked)}
+                />
+                {(c.acts as Record<string, string>)[act]}
+              </label>
+            </ChoiceHelp>
           ))}
         </div>
       </fieldset>
@@ -213,7 +220,7 @@ export function IncidentFields({ incident }: { incident: Incident }) {
           </select>
           {incident.firsthand === 'no' && (
             <p id={`${id}-firsthand-note`} className="hint field-warning">
-              {c.firsthandNote}
+              <Glossed text={c.firsthandNote} />
             </p>
           )}
         </div>

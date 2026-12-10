@@ -370,3 +370,38 @@ describe('a "not" in a sentence about check boxes', () => {
     ]);
   });
 });
+
+describe('picking among similar choices', () => {
+  const WHAT = [
+    'Ask for a new protection order',
+    'I already have a protection order',
+    'My petition was dismissed and I want it back',
+    'I want to withdraw my petition',
+  ];
+  const WHERE = ['At or near my home', 'At or near my work', 'By phone, text, or online'];
+  const pick = (phrase: string, names: string[]) => {
+    const result = pickMentionedChoice(phrase, names);
+    return result.kind === 'one' ? names[result.index] : result.kind;
+  };
+
+  it('is decided by a word only one choice has', () => {
+    expect(pick('a new protection order', WHAT)).toBe('Ask for a new protection order');
+    expect(pick('I already have one, a protection order', WHAT)).toBe('I already have a protection order');
+    expect(pick("I'd like to withdraw it", WHAT)).toBe('I want to withdraw my petition');
+  });
+
+  it('asks when the words fit two about equally', () => {
+    expect(pick('a protection order', WHAT)).toBe('several');
+  });
+
+  it('reaches a "not" a few words back, but not into the next part of the sentence', () => {
+    expect(pick("it wasn't at my home, it was at my work", WHERE)).toBe('At or near my work');
+    expect(pick('not at home', WHERE)).toBe('none');
+  });
+
+  it('does not pick from one look-alike word', () => {
+    expect(pick('he lives down the road', ['We lived together in an intimate relationship', 'We are or were married'])).toBe(
+      'none',
+    );
+  });
+});
