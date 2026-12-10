@@ -11,7 +11,7 @@ import {
   type RecognitionResultEvent,
   type SpeechEngine,
 } from './speechRecognition';
-import { whisperProblem } from './whisper/engine';
+import { canUseWhisper, watchWhisper, whisperProblem } from './whisper/engine';
 
 export type DictationStatus =
   // Asking the browser whether it can recognize speech on this device.
@@ -24,7 +24,8 @@ export type DictationStatus =
   | 'listening';
 
 // 'slow': this computer is too slow for voice typing with Whisper.
-export type DictationError = 'blocked' | 'noSpeech' | 'install' | 'slow' | 'other';
+// 'download': Whisper's download failed (a dropped connection); pressing again retries.
+export type DictationError = 'blocked' | 'noSpeech' | 'install' | 'download' | 'slow' | 'other';
 
 export interface Dictation {
   status: DictationStatus;
@@ -138,6 +139,16 @@ export function useDictation(onPhrase: (phrase: string) => void): Dictation {
     };
   }, []);
 
+  // Whisper turned out to be too slow on this computer (found by another
+  // box): no microphone here either, rather than one that can't work.
+  useEffect(
+    () =>
+      watchWhisper(() => {
+        if (mounted.current && engine.current === 'whisper' && !canUseWhisper()) setStatus('unavailable');
+      }),
+    [],
+  );
+
   const handleResult = useCallback((event: RecognitionResultEvent) => {
     noteVoiceActivity();
     let notFinal = '';
@@ -160,7 +171,10 @@ export function useDictation(onPhrase: (phrase: string) => void): Dictation {
       if (!mounted.current) return;
       if (!installed) {
         setStatus('ready');
-        setError(engine.current === 'whisper' && whisperProblem() === 'slow' ? 'slow' : 'install');
+        const problem = engine.current === 'whisper' ? whisperProblem() : null;
+        setError(problem === 'slow' ? 'slow' : problem === 'failed' ? 'download' : 'install');
+        // Tried again next time, as long as it might still work.
+        if (problem === 'failed') needsDownload.current = true;
         return;
       }
       needsDownload.current = false;

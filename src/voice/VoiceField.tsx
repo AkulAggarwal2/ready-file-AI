@@ -33,7 +33,9 @@ export function VoiceField({ fieldId, label, hint, children, ...options }: Props
   const offered = dictation.status !== 'checking' && dictation.status !== 'unavailable';
   const listening = dictation.status === 'listening';
   const statusId = `${fieldId}-voice-status`;
-  const preview = [heard, dictation.pending].filter(Boolean).join(' ');
+  // Whisper shows "…" while she talks (her words come when she pauses): say so in words.
+  const pendingText = dictation.pending === '…' && !heard ? copy.voice.hearingWhisper : dictation.pending;
+  const preview = [heard, pendingText].filter(Boolean).join(' ');
   const micLabel = fill(listening ? f.stop : f.speak, { field: label });
 
   // Not disabled while busy: a disabled button drops keyboard focus, and a

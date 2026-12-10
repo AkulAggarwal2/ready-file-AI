@@ -2,7 +2,7 @@
 // or Safari): the app picks Whisper, downloads it on first use, and every
 // microphone works as in Chrome. A stand-in for Whisper is used here; the
 // real model is measured in the voice lab and checked in each browser.
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { copy, fill } from '../src/content';
 import { checkOnDeviceSpeech, createOnDeviceRecognition, installOnDeviceSpeech } from '../src/voice/speechRecognition';
@@ -24,6 +24,7 @@ vi.mock('../src/voice/whisper/engine', async () => {
     canUseWhisper: () => whisper.can,
     whisperStatus: () => (whisper.can ? whisper.status : 'unavailable'),
     whisperProblem: () => whisper.problem,
+    watchWhisper: () => () => {},
     installWhisper: vi.fn(
       () =>
         new Promise<boolean>((resolve) => {
@@ -145,5 +146,42 @@ describe('voice typing in a browser like Firefox or Safari', () => {
     whisper.can = false;
     renderApp();
     expect(await screen.findByText(copy.voice.handsFree.offerUnavailableAnyBrowser)).toBeInTheDocument();
+  });
+});
+
+describe('from persona testing: Safari and Firefox', () => {
+  it('after a failed download, says to check the connection, and tries again on the next press', async () => {
+    whisper.problem = 'failed';
+    const engine = await import('../src/voice/whisper/engine');
+    const user = renderApp();
+    await toStory(user);
+    const microphone = await screen.findByRole('button', { name: speakName(copy.story.label) });
+    await user.click(microphone);
+    expect(await screen.findByText(copy.voice.errors.download)).toBeInTheDocument();
+
+    // The connection is back.
+    whisper.problem = null;
+    await user.click(microphone);
+    await waitFor(() => expect(latestRecognition().started).toBe(true));
+    expect(vi.mocked(engine.installWhisper).mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('turns voice control off, and says why, when this computer is too slow', async () => {
+    whisper.problem = 'slow';
+    const user = renderApp();
+    await user.click(await screen.findByRole('button', { name: copy.voice.handsFree.turnOn }));
+    // In the bar, and announced to screen readers.
+    const bar = await screen.findByRole('region', { name: copy.voice.handsFree.barLabel });
+    await waitFor(() => expect(within(bar).getByRole('status')).toHaveTextContent(copy.voice.errors.slow));
+    expect(screen.getByRole('switch', { name: copy.voice.handsFree.switchLabel })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('says "hearing you" while Whisper waits for her to pause, not a bare "…"', async () => {
+    const user = renderApp();
+    await toStory(user);
+    await user.click(await screen.findByRole('button', { name: speakName(copy.story.label) }));
+    await waitFor(() => expect(latestRecognition().started).toBe(true));
+    act(() => latestRecognition().hear('…'));
+    expect(screen.getByText(copy.voice.hearingWhisper)).toBeInTheDocument();
   });
 });

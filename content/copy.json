@@ -471,7 +471,8 @@
       "noSpeech": "We did not hear anything. You can try again or type instead.",
       "install": "Voice typing could not be set up. You can type instead.",
       "other": "Voice typing stopped. You can try again or type instead.",
-      "slow": "This computer is too slow for voice typing. You can type instead."
+      "slow": "This computer is too slow for voice typing. You can type instead.",
+      "download": "Voice typing could not be set up. Check your internet connection, then press the microphone again. Or type instead."
     },
     "unavailableDemo": "(Demo only: the browser said “{detail}.”)",
     "guide": {

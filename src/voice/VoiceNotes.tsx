@@ -2,6 +2,7 @@ import { DEMO_MODE, WHISPER_ENABLED } from '../config';
 import { copy, fill } from '../content';
 import type { SpeechEngine } from './speechRecognition';
 import { useDictation } from './useDictation';
+import { whisperProblem } from './whisper/engine';
 
 export function MicrophoneIcon() {
   return (
@@ -28,6 +29,7 @@ export function VoiceUnavailableNote({ detail }: { detail: string }) {
 
 /** Where voice typing works: every major browser on a computer when Whisper is on, or only Chrome. */
 export function unavailableNote(): string {
+  if (whisperProblem() === 'slow') return copy.voice.errors.slow;
   return WHISPER_ENABLED ? copy.voice.unavailableAnyBrowser : copy.voice.unavailable;
 }
 

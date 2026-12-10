@@ -27,6 +27,15 @@ let ready = false;
 let problem: WhisperProblem | null = null;
 let nextId = 1;
 const waiting = new Map<number, { resolve: (text: string) => void; reject: (error: Error) => void }>();
+const watchers = new Set<() => void>();
+
+/** Calls onChange when Whisper becomes ready, or turns out not to work here. */
+export function watchWhisper(onChange: () => void): () => void {
+  watchers.add(onChange);
+  return () => watchers.delete(onChange);
+}
+
+const tellWatchers = () => watchers.forEach((watcher) => watcher());
 
 // Phones and tablets: a model in a web page can use more memory than they
 // allow a tab, and they are slower. Not offered there for now.
@@ -37,7 +46,7 @@ function isPhoneOrTablet(): boolean {
 
 /** True if this browser can run Whisper: the setting is on, and it has what Whisper needs. */
 export function canUseWhisper(): boolean {
-  if (!WHISPER_ENABLED || problem || typeof window === 'undefined') return false;
+  if (!WHISPER_ENABLED || problem === 'slow' || typeof window === 'undefined') return false;
   if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined' || typeof AudioContext === 'undefined') return false;
   if (!navigator.mediaDevices?.getUserMedia) return false;
   return !isPhoneOrTablet();
@@ -68,7 +77,9 @@ function onReply(event: MessageEvent<WorkerReply>) {
  */
 export function installWhisper(): Promise<boolean> {
   if (ready) return Promise.resolve(true);
-  if (problem || !canUseWhisper()) return Promise.resolve(false);
+  if (!canUseWhisper()) return Promise.resolve(false);
+  // A download that failed before (a dropped connection) is tried again.
+  if (problem === 'failed') problem = null;
   loading ??= new Promise<boolean>((resolve) => {
     const giveUp = (reason: WhisperProblem, detail = '') => {
       // Demo and development only: why, for whoever is testing. It never holds her words.
@@ -78,6 +89,7 @@ export function installWhisper(): Promise<boolean> {
       worker = null;
       loading = null;
       resolve(false);
+      tellWatchers();
     };
     worker = new Worker(new URL('./whisper.worker.ts', import.meta.url), { type: 'module' });
     worker.onerror = (event) => giveUp('failed', event.message);
@@ -91,6 +103,7 @@ export function installWhisper(): Promise<boolean> {
         ready = true;
         worker!.onmessage = onReply;
         resolve(true);
+        tellWatchers();
       } else if (message.type === 'failed') {
         giveUp('failed', message.reason);
       }
