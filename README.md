@@ -312,10 +312,44 @@ on-device recognition later.
 
 **On this device only.** In many browsers, speech recognition sends the
 audio to the browser maker's server, which section 8 rules out. ReadyFile
-asks the browser for on-device recognition (`processLocally`) and shows
-voice typing only when the browser confirms it. Recent Chrome on a computer
-does. The first use downloads the speech model, which holds none of her
-words. Other browsers say voice typing is not available; in demo mode, the
+asks the browser for on-device recognition (`processLocally`) and uses it
+when the browser confirms it. Recent Chrome on a computer does. The first use
+downloads the speech model, which holds none of her words.
+
+**Firefox, Safari, and Edge: Whisper, on the device.** Where the browser has
+no on-device recognition, ReadyFile runs Whisper (OpenAI's open speech-to-text
+model, the smallest English version, about 41 MB) inside the page with
+Transformers.js ([src/voice/whisper/](src/voice/whisper/)). Every microphone
+works the same way with it: each box, "Answer by voice", and voice control.
+- It runs in a Web Worker, so the page never freezes. The first press of a
+  microphone loads it ("Getting voice typing ready. The first time, this
+  downloads about 50 MB"); the browser's normal cache keeps it after that.
+- It then times a short test phrase. On a computer too slow for it (over
+  `WHISPER_TOO_SLOW_MS`), she is told and types instead. It is not offered on
+  phones or tablets for now (memory limits).
+- Whisper turns a finished phrase into text, so the app finds phrases itself,
+  by loudness against the room's own noise
+  ([phrases.ts](src/voice/whisper/phrases.ts)), and shows "…" while she talks.
+  Whisper's habit of "hearing" *you* or *thanks for watching* in noise is
+  dropped. A phrase also ends if the sound itself stops (a muted microphone).
+- Sound stays in memory on the device. The model and runtime come only from
+  this site, at `/whisper/` (Transformers.js would otherwise use Hugging Face
+  and a CDN; both are turned off).
+- Off by default, like the on-device AI (section 9): on in development, or in
+  a build made with `VITE_ENABLE_WHISPER=true` after
+  `node scripts/fetch-voice-models.mjs`. That build copies the model into
+  `dist/whisper/` (about 60 MB) and its security policy allows only this site
+  (`connect-src 'self'`) and WebAssembly. A normal build has no Whisper at all.
+- Measured on a MacBook (voice lab, `voice-lab.html`): about 1 s per sentence
+  in Chrome and Safari, every word right. Checked end to end in Chromium,
+  WebKit (Safari 26.5), and Firefox: the sample sentence lands in the story
+  box word for word. Playwright's Firefox was much slower (about 10 s per
+  sentence); a normal Firefox still needs checking.
+- Hosting: with the `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp` headers, Whisper can use several
+  processor threads, which is faster. Without them it still works.
+
+Browsers with neither say voice typing is not available; in demo mode, the
 note also shows what the browser answered.
 The microphone turns off when she leaves the step, times out, or uses Quick
 exit. Talking counts as activity, so she is never timed out while she speaks.
@@ -443,7 +477,7 @@ Desk's code is in [src/desk/](src/desk/). ReadyFile never imports from it.
 
 ## Tests
 
-`npm test` runs 615 tests (2 skipped) in [tests/](tests/):
+`npm test` runs 653 tests (2 skipped) in [tests/](tests/):
 
 - **Acceptance tests 1–8 from section 12:** `acceptance.test.tsx` covers
   tests 1–6 and 8, and `content.test.ts` covers test 7, the banned-phrase
@@ -482,6 +516,12 @@ Desk's code is in [src/desk/](src/desk/). ReadyFile never imports from it.
     name, pressing, checking, choosing, or starting a box's microphone, reading
     a step's questions in order, and keeping the question in view above the
     bar (even when the bar is taller than half a phone's screen).
+  - `whisper.test.ts`: voice typing with Whisper: finding phrases in sound
+    (a breath, a real pause, a click, a fan, a very long phrase), cleaning
+    Whisper's text, and the recognizer behaving like the browser's (results,
+    stop, abort, no speech, a blocked or silent microphone).
+  - `whisper-app.test.tsx`: choosing Whisper where the browser has no
+    on-device recognition, downloading on first use, and "too slow".
   - `voice-control.test.tsx`: voice control through the whole app: the
     questions asked in order on Start, an incident, and the Questions step,
     spoken dates, boxes, lists by name or number, check boxes and "done",
@@ -507,6 +547,10 @@ Desk's code is in [src/desk/](src/desk/). ReadyFile never imports from it.
       matches to choices (in [src/voice/incidentAnswers.ts](src/voice/incidentAnswers.ts)).
 - [ ] Accessibility check with a real screen reader (VoiceOver, NVDA) and a
       contrast checker.
+- [ ] Team: decide whether real users get voice typing with Whisper in
+      Firefox, Safari, and Edge (`VITE_ENABLE_WHISPER`, about 60 MB more to
+      host), add the two isolation headers on the host, and try it on the
+      laptops petitioners use and in a normal Firefox.
 - [ ] Team: test voice control with people who use it every day (for
       example, people with limited hand use or speech differences), with
       different accents, and next to the voice control built into Mac and
