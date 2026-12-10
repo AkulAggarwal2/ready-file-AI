@@ -16,6 +16,9 @@ export interface PageControl {
   exactOnly: boolean;
   // For kind 'option': the choice in the list.
   option?: HTMLOptionElement;
+  // A glossary definition button inside text. A real button or choice with
+  // the same words wins over it.
+  definition?: boolean;
 }
 
 const SELECTOR = [
@@ -52,7 +55,8 @@ export function visibleText(element: Element): string {
       text += ` ${visibleText(node)} `;
     }
   }
-  return text.replace(/\s+/g, ' ').trim();
+  // An element inside text (like a glossary term) adds spaces around itself.
+  return text.replace(/\s+/g, ' ').replace(/\s+([?.,!;:])/g, '$1').trim();
 }
 
 function textOfIds(ids: string): string {
@@ -130,7 +134,7 @@ export function findControls(doc: Document = document): PageControl[] {
       const names = namesOf(element, kind);
       if (names.length === 0) continue;
       const exactOnly = element.closest(`[${EXACT_NAME_ATTRIBUTE}]`) !== null;
-      controls.push({ element, kind, names, exactOnly });
+      controls.push({ element, kind, names, exactOnly, definition: element.matches('.term, .term-icon') });
 
       if (element instanceof HTMLSelectElement && element === doc.activeElement) {
         for (const option of Array.from(element.options)) {
@@ -145,8 +149,10 @@ export function findControls(doc: Document = document): PageControl[] {
 
 /** The controls as the matcher sees them. The choices of the list she is in come first. */
 export function asCandidates(controls: PageControl[]): Candidate[] {
-  return controls.map(({ names, exactOnly, kind }) =>
-    kind === 'option' ? { names, exactOnly, boost: 0.5, minCoverage: 0.01 } : { names, exactOnly },
+  return controls.map(({ names, exactOnly, kind, definition }) =>
+    kind === 'option'
+      ? { names, exactOnly, boost: 0.5, minCoverage: 0.01 }
+      : { names, exactOnly, boost: definition ? -0.5 : 0 },
   );
 }
 

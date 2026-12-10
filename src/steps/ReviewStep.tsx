@@ -4,16 +4,19 @@ import { copy } from '../content';
 import { summarySections, summaryText, type SummarySection } from '../review/summary';
 import { ORGANIZE_HEADING_ID } from '../state/appState';
 import { useAppState } from '../state/AppStateProvider';
+import { useVariant } from '../state/useVariant';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { StepHeading } from '../ui/StepHeading';
 import { Timeline } from '../ui/Timeline';
+import { Glossed } from '../ui/Term';
 
 export function ReviewStep() {
   const { state, dispatch } = useAppState();
   const [copyStatus, setCopyStatus] = useState('');
   const c = copy.review;
-  const caseType = state.caseType ?? 'not-sure';
-  const sections = summarySections(caseType, state.incidents, state.story, state.relationship, state, state.safetyAnswers);
+  const { grounds } = state;
+  const variant = useVariant();
+  const sections = summarySections(grounds, state.incidents, state.story, state.relationship, state, state.safetyAnswers, variant);
   const summary = summaryText(sections);
 
   async function copySummary() {
@@ -29,7 +32,9 @@ export function ReviewStep() {
     <div>
       <div className="screen-only">
       <StepHeading>{c.heading}</StepHeading>
-      <p className="callout">{c.notFiling}</p>
+      <p className="callout">
+        <Glossed text={c.notFiling} />
+      </p>
 
       <h2 id="timeline-label">{copy.timeline.heading}</h2>
       <Timeline incidents={state.incidents} />
@@ -54,15 +59,26 @@ export function ReviewStep() {
 
       <section className="callout" aria-labelledby="form-heading">
         <h2 id="form-heading">{c.formHeading}</h2>
-        <p>{c.formIntro}</p>
+        <p>
+          <Glossed text={c.formIntro} />
+        </p>
         <ul className="form-checklist">
           {c.formItems.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item}>
+              <Glossed text={item} />
+            </li>
           ))}
-          {caseType === 'harassment' && <li>{c.formHarassment}</li>}
-          {caseType === 'sexual-assault' && <li>{c.formSexOffense}</li>}
+          {grounds.length === 1 && grounds[0] === 'harassment' && <li><Glossed text={c.formHarassment} /></li>}
+          {grounds.includes('sex-offense') && <li><Glossed text={c.formSexOffense} /></li>}
         </ul>
-        <p className="hint">{c.formSource}</p>
+        <p className="hint">
+          <Glossed text={c.formSource} />
+        </p>
+        <div className="button-row">
+          <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: 'goTo', step: 'forms' })}>
+            {c.toForms}
+          </button>
+        </div>
       </section>
 
       <div className="button-row">

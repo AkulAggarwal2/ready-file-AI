@@ -8,6 +8,7 @@ import { StepHeading } from '../ui/StepHeading';
 import { addMoreAction, PLACES } from './questionTargets';
 import { ASK_ATTRIBUTE, OPEN_ATTRIBUTE, PROMPT_ATTRIBUTE } from '../voice/formQuestions';
 import { SafetyQuestions } from './SafetyQuestions';
+import { Glossed } from '../ui/Term';
 
 /** What the question card says the question is about. */
 function aboutLabel(finding: Finding, incidentIndex: number): string {
@@ -118,7 +119,7 @@ export function CheckStep() {
                       />
                     )}
                     <p id={questionTextId(finding.key)} className="question-text" {...{ [PROMPT_ATTRIBUTE]: '' }}>
-                      {finding.questionText}
+                      <Glossed text={finding.questionText} />
                       {DEMO_MODE && !finding.verified && (
                         <span className="badge badge-dev">{fill(c.unverified, { ruleId: finding.ruleId })}</span>
                       )}

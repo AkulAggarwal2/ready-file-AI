@@ -307,8 +307,26 @@ function looselySameWord(said: string, name: string): boolean {
 }
 
 /** True if a "not" (or the like) comes just before this word. */
+// Words that start a new part of a sentence: a "not" before them doesn't reach past.
+const NEW_PART = new Set(['its', 'it', 'is', 'was', 'but', 'and', 'so', 'then', 'because']);
+
+/**
+ * True if a "not" (or the like) comes up to three words before this one, in
+ * the same part of the sentence: "it wasn't at my home", but not "harassment"
+ * in "it's not stalking, it's harassment".
+ */
 function negatedAt(list: string[], index: number): boolean {
-  return NEGATIONS.has(list[index - 1]) || NEGATIONS.has(list[index - 2]);
+  for (let back = 1; back <= 3; back++) {
+    const word = list[index - back];
+    if (word === undefined || NEW_PART.has(word)) return false;
+    if (NEGATIONS.has(word)) return true;
+  }
+  return false;
+}
+
+/** The same word or the same word with another ending, not just a similar-looking one. */
+function exactlySameWord(said: string, name: string): boolean {
+  return said === name || stem(said) === stem(name);
 }
 
 export type ChoicePick =
@@ -332,17 +350,31 @@ export function pickMentionedChoice(phrase: string, names: string[]): ChoicePick
     const telling = nameWords
       .map((word, at) => ({ word, negated: negatedAt(nameWords, at) }))
       .filter(({ word }) => !SMALL_WORDS.has(word) && !VAGUE_WORDS.has(word) && !NEGATIONS.has(word));
-    const matched = telling.filter(({ word, negated }) =>
+    const hits = telling.filter(({ word, negated }) =>
       said.some((saidWord, at) => looselySameWord(saidWord, word) && negatedAt(said, at) === negated),
-    ).length;
-    return { index, matched, coverage: telling.length ? matched / telling.length : 0 };
+    );
+    const matchedWords = hits.map(({ word }) => word);
+    // At least one word said as it is in the choice, not just a similar-looking word.
+    const exact = hits.some(({ word }) => said.some((saidWord) => exactlySameWord(saidWord, word)));
+    const coverage = telling.length ? matchedWords.length / telling.length : 0;
+    return { index, words: matchedWords, matched: matchedWords.length, coverage, sure: exact || coverage >= 0.5 };
   });
 
-  const found = scored.filter((choice) => choice.matched > 0).sort((a, b) => b.coverage - a.coverage);
+  // A single look-alike word ("lives" for "lived together") isn't enough.
+  const found = scored.filter((choice) => choice.matched > 0 && choice.sure).sort((a, b) => b.coverage - a.coverage);
   if (found.length === 0) return { kind: 'none' };
   if (found.length === 1) return { kind: 'one', index: found[0].index };
+  // A word she said that only one of the choices has decides it: "a new
+  // protection order" is "Ask for a new protection order", not "I already
+  // have a protection order".
+  const allWords = names.map((name) => words(name));
+  const decided = found.filter((choice) =>
+    choice.words.some((word) => allWords.every((other, i) => i === choice.index || !other.some((w) => looselySameWord(w, word)))),
+  );
+  if (decided.length === 1) return { kind: 'one', index: decided[0].index };
+  // Otherwise only a clear lead decides it, not a near tie on the same words.
   const [best, next] = found;
-  if (best.coverage >= 0.5 && best.coverage - next.coverage >= 0.15) return { kind: 'one', index: best.index };
+  if (best.coverage >= 0.5 && best.coverage - next.coverage >= 0.3) return { kind: 'one', index: best.index };
   return { kind: 'several', indexes: found.slice(0, 3).map((choice) => choice.index) };
 }
 

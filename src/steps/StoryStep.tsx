@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { YES_NO_UNKNOWN, type YesNoUnknown } from '../checker';
-import { copy } from '../content';
+import { copyFor } from '../content';
 import type { PersonDetails } from '../state/appState';
 import { useAppState } from '../state/AppStateProvider';
+import { useVariant } from '../state/useVariant';
 import { StepHeading } from '../ui/StepHeading';
 import { VoiceTypingNote } from '../voice/VoiceNotes';
 import { ASK_ATTRIBUTE } from '../voice/formQuestions';
@@ -19,6 +20,7 @@ const FOCUS_IDS = [THREAT_ID, ASKED_TO_STOP_ID, CONVICTED_ID];
  */
 export function StoryStep() {
   const { state, dispatch } = useAppState();
+  const copy = copyFor(useVariant());
   const c = copy.story;
   const setDetails = (changes: PersonDetails) => dispatch({ type: 'setPersonDetails', changes });
 
@@ -114,7 +116,7 @@ export function StoryStep() {
         </>
       )}
 
-      {state.caseType === 'sexual-assault' && (
+      {state.grounds.includes('sex-offense') && (
         <>
           <label htmlFor={CONVICTED_ID}>{c.convictedLabel}</label>
           <p id="convicted-hint" className="hint">
