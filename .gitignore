@@ -5,8 +5,7 @@ dist
 .claude/launch.json
 
 # Voice lab: downloaded models and runtime (node scripts/fetch-voice-models.mjs)
-voice-lab/files/models/
-voice-lab/files/ort/
+whisper-files/
 
 # Python assistant
 .env

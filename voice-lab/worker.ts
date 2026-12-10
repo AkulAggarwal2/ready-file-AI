@@ -5,7 +5,7 @@ import { env, pipeline } from '@huggingface/transformers';
 
 env.allowRemoteModels = false;
 env.allowLocalModels = true;
-env.localModelPath = '/models/';
+env.localModelPath = '/whisper/models/';
 // The lab measures a first download each time, so nothing is cached.
 env.useBrowserCache = false;
 env.useWasmCache = false;
@@ -14,7 +14,7 @@ env.useWasmCache = false;
 // The graphics card needs the "asyncify" build. The processor uses the plain
 // build, which Firefox runs much faster.
 function useRuntime(device: string) {
-  const runtime = `${self.location.origin}/ort/ort-wasm-simd-threaded${device === 'webgpu' ? '.asyncify' : ''}`;
+  const runtime = `${self.location.origin}/whisper/ort/ort-wasm-simd-threaded${device === 'webgpu' ? '.asyncify' : ''}`;
   if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = { mjs: `${runtime}.mjs`, wasm: `${runtime}.wasm` };
 }
 

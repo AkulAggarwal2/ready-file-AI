@@ -38,8 +38,7 @@ const contentSecurityPolicy: Plugin = {
 // can use more than one processor thread only when the page is cross-origin
 // isolated, so the lab gets those headers.
 const LAB_FILES: [string, string][] = [
-  ['/models/', 'voice-lab/files/models/'],
-  ['/ort/', 'voice-lab/files/ort/'],
+  ['/whisper/', 'whisper-files/'],
   ['/voice-lab/samples/', 'voice-lab/files/samples/'],
 ];
 const LAB_TYPES: Record<string, string> = { mjs: 'text/javascript', wasm: 'application/wasm', json: 'application/json', wav: 'audio/wav' };
@@ -50,14 +49,14 @@ const voiceLab: Plugin = {
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       const url = req.url?.split('?')[0] ?? '';
-      if (url.startsWith('/voice-lab') || url.startsWith('/models/') || url.startsWith('/ort/') || req.headers['sec-fetch-dest'] === 'worker') {
+      if (url.startsWith('/voice-lab') || url.startsWith('/whisper/') || req.headers['sec-fetch-dest'] === 'worker') {
         res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
         res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
       }
       const match = LAB_FILES.find(([prefix]) => url.startsWith(prefix));
       if (!match) return next();
       const file = resolve(import.meta.dirname, match[1], decodeURIComponent(url.slice(match[0].length)));
-      if (!file.startsWith(resolve(import.meta.dirname, 'voice-lab/files')) || !existsSync(file) || !statSync(file).isFile()) {
+      if (!file.startsWith(resolve(import.meta.dirname, match[1])) || !existsSync(file) || !statSync(file).isFile()) {
         res.statusCode = 404;
         res.end();
         return;
