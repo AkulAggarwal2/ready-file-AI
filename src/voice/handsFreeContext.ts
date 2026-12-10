@@ -12,6 +12,8 @@ export interface HandsFree {
   paused: boolean;
   // Getting speech ready, the first time only.
   preparing: boolean;
+  // Which engine turns speech into text (Whisper's first download is bigger).
+  engine: import('./speechRecognition').SpeechEngine;
   // Words of what she is saying now, not final yet.
   pending: string;
   // The last thing she said.

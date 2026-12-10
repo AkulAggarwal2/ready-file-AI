@@ -3,7 +3,7 @@ import { copy, fill } from '../content';
 import type { Incident } from '../organizer';
 import { useAppState } from '../state/AppStateProvider';
 import { useHandsFreeOn } from '../voice/handsFreeContext';
-import { MicrophoneIcon } from '../voice/VoiceNotes';
+import { MicrophoneIcon, preparingNote } from '../voice/VoiceNotes';
 import { GUIDED_FIELDS, isChoiceField, type GuidedField } from '../voice/incidentAnswers';
 import { useIncidentInterview, type Interview } from '../voice/useIncidentInterview';
 import {
@@ -116,7 +116,7 @@ function GuidePanel({ interview, field }: { interview: Interview; field: GuidedF
     : notUnderstood
       ? g.notUnderstood
       : preparing
-        ? copy.voice.preparing
+        ? preparingNote(dictation.engine)
         : listening
           ? copy.voice.listening
           : g.paused;

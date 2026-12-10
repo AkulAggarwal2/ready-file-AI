@@ -1,7 +1,8 @@
 import { defineConfig, type Plugin } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 
 // Section 8: no analytics, trackers, external fonts, or CDN calls. In production
 // builds, a Content Security Policy makes the browser refuse any request to
@@ -9,17 +10,21 @@ import { resolve } from 'node:path';
 // its own live-reload connection.
 // Desk (desk.html) self-hosts its fonts, so only its policy allows fonts from
 // this site. ReadyFile's policy still blocks fonts entirely.
-const contentSecurityPolicy: Plugin = {
+// With Whisper (voice typing in Firefox and Safari), ReadyFile may also load
+// its model from this site (connect-src 'self') and run WebAssembly
+// ('wasm-unsafe-eval'). Nothing from another site, ever.
+const contentSecurityPolicy = (whisper: boolean): Plugin => ({
   name: 'content-security-policy',
   apply: 'build',
   transformIndexHtml(html, ctx) {
     const isDesk = ctx.path.endsWith('desk.html');
+    const withWhisper = whisper && !isDesk;
     const policy = [
       "default-src 'self'",
-      "script-src 'self'",
+      withWhisper ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'",
       "style-src 'self'",
       "img-src 'self' data:",
-      "connect-src 'none'",
+      withWhisper ? "connect-src 'self'" : "connect-src 'none'",
       isDesk ? "font-src 'self'" : "font-src 'none'",
       "form-action 'none'",
       "base-uri 'none'",
@@ -29,6 +34,45 @@ const contentSecurityPolicy: Plugin = {
       '<meta charset="UTF-8" />',
       `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
     );
+  },
+});
+
+// The Whisper files a build with Whisper serves at /whisper/: the smallest
+// English model and the WebAssembly runtime, from whisper-files/ (fetched once
+// with `node scripts/fetch-voice-models.mjs`, not in git).
+const WHISPER_FILES = [
+  ...[
+    'config.json',
+    'generation_config.json',
+    'preprocessor_config.json',
+    'tokenizer.json',
+    'tokenizer_config.json',
+    'special_tokens_map.json',
+    'added_tokens.json',
+    'normalizer.json',
+    'vocab.json',
+    'merges.txt',
+    'onnx/encoder_model_quantized.onnx',
+    'onnx/decoder_model_merged_quantized.onnx',
+  ].map((file) => `models/onnx-community/whisper-tiny.en/${file}`),
+  'ort/ort-wasm-simd-threaded.mjs',
+  'ort/ort-wasm-simd-threaded.wasm',
+];
+
+const copyWhisper: Plugin = {
+  name: 'copy-whisper',
+  apply: 'build',
+  closeBundle() {
+    const from = resolve(import.meta.dirname, 'whisper-files');
+    const to = resolve(import.meta.dirname, 'dist/whisper');
+    const missing = WHISPER_FILES.filter((file) => !existsSync(resolve(from, file)));
+    if (missing.length > 0) {
+      throw new Error(`Whisper files are missing (${missing[0]}…). Run: node scripts/fetch-voice-models.mjs`);
+    }
+    for (const file of WHISPER_FILES) {
+      mkdirSync(dirname(resolve(to, file)), { recursive: true });
+      copyFileSync(resolve(from, file), resolve(to, file));
+    }
   },
 };
 
@@ -67,18 +111,31 @@ const voiceLab: Plugin = {
   },
 };
 
-export default defineConfig({
-  plugins: [react(), contentSecurityPolicy, voiceLab],
-  build: {
-    rollupOptions: {
-      input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        desk: resolve(import.meta.dirname, 'desk.html'),
+export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, import.meta.dirname, 'VITE_');
+  // Whisper is on in development and demo builds, or when asked for
+  // (VITE_ENABLE_WHISPER=true). Otherwise the build has none of it: no code,
+  // no model, no runtime (src/voice/whisper/disabled.ts stands in).
+  const whisper = command === 'serve' || env.VITE_DEMO_MODE === 'true' || env.VITE_ENABLE_WHISPER === 'true';
+  return {
+    plugins: [react(), contentSecurityPolicy(whisper), voiceLab, ...(command === 'build' && whisper ? [copyWhisper] : [])],
+    resolve: {
+      alias: whisper
+        ? []
+        : [{ find: /^\.\/whisper\/engine$/, replacement: resolve(import.meta.dirname, 'src/voice/whisper/disabled.ts') }],
+    },
+    worker: { format: 'es' as const },
+    build: {
+      rollupOptions: {
+        input: {
+          main: resolve(import.meta.dirname, 'index.html'),
+          desk: resolve(import.meta.dirname, 'desk.html'),
+        },
       },
     },
-  },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./tests/setup.ts'],
-  },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./tests/setup.ts'],
+    },
+  };
 });

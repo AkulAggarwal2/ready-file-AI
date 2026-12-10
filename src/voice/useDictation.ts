@@ -9,7 +9,9 @@ import {
   missingSpeechDetail,
   type Recognition,
   type RecognitionResultEvent,
+  type SpeechEngine,
 } from './speechRecognition';
+import { whisperProblem } from './whisper/engine';
 
 export type DictationStatus =
   // Asking the browser whether it can recognize speech on this device.
@@ -21,10 +23,13 @@ export type DictationStatus =
   | 'preparing'
   | 'listening';
 
-export type DictationError = 'blocked' | 'noSpeech' | 'install' | 'other';
+// 'slow': this computer is too slow for voice typing with Whisper.
+export type DictationError = 'blocked' | 'noSpeech' | 'install' | 'slow' | 'other';
 
 export interface Dictation {
   status: DictationStatus;
+  // The browser's own speech recognition, or Whisper where the browser has none.
+  engine: SpeechEngine;
   error: DictationError | null;
   // Words heard so far in the current phrase, not final yet. Shown, never saved.
   pending: string;
@@ -102,6 +107,8 @@ export function useDictation(onPhrase: (phrase: string) => void): Dictation {
   const [pending, setPending] = useState('');
   const [detail, setDetail] = useState(() => (canAskForOnDeviceSpeech() ? '' : missingSpeechDetail()));
   const needsDownload = useRef(false);
+  // The browser's own speech recognition, or Whisper where the browser has none.
+  const engine = useRef<SpeechEngine>('browser');
   const recognition = useRef<Recognition | null>(null);
   const mounted = useRef(true);
   const onPhraseRef = useRef(onPhrase);
@@ -116,6 +123,7 @@ export function useDictation(onPhrase: (phrase: string) => void): Dictation {
       checkOnDeviceSpeech(VOICE_LANGUAGE).then((check) => {
         if (!mounted.current) return;
         needsDownload.current = check.status === 'downloadable';
+        engine.current = check.engine ?? 'browser';
         setDetail(check.detail);
         setStatus(check.status === 'unavailable' ? 'unavailable' : 'ready');
       });
@@ -145,17 +153,17 @@ export function useDictation(onPhrase: (phrase: string) => void): Dictation {
 
     if (needsDownload.current) {
       setStatus('preparing');
-      const installed = await installOnDeviceSpeech(VOICE_LANGUAGE);
+      const installed = await installOnDeviceSpeech(VOICE_LANGUAGE, engine.current);
       if (!mounted.current) return;
       if (!installed) {
         setStatus('ready');
-        setError('install');
+        setError(engine.current === 'whisper' && whisperProblem() === 'slow' ? 'slow' : 'install');
         return;
       }
       needsDownload.current = false;
     }
 
-    const listener = createOnDeviceRecognition(VOICE_LANGUAGE);
+    const listener = createOnDeviceRecognition(VOICE_LANGUAGE, engine.current);
     if (!listener) {
       setStatus('unavailable');
       return;
@@ -187,5 +195,5 @@ export function useDictation(onPhrase: (phrase: string) => void): Dictation {
   // stop() lets the browser finish the last phrase; onend then sets 'ready'.
   const stop = useCallback(() => recognition.current?.stop(), []);
 
-  return { status, error, pending, detail, start, stop };
+  return { status, engine: engine.current, error, pending, detail, start, stop };
 }

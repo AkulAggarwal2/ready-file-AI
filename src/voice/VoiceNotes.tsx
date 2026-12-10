@@ -1,5 +1,6 @@
-import { DEMO_MODE } from '../config';
+import { DEMO_MODE, WHISPER_ENABLED } from '../config';
 import { copy, fill } from '../content';
+import type { SpeechEngine } from './speechRecognition';
 import { useDictation } from './useDictation';
 
 export function MicrophoneIcon() {
@@ -19,10 +20,20 @@ export function MicrophoneIcon() {
 export function VoiceUnavailableNote({ detail }: { detail: string }) {
   return (
     <p className="hint voice-unavailable">
-      {copy.voice.unavailable}
+      {unavailableNote()}
       {DEMO_MODE && detail && <span className="dev-only-inline"> {fill(copy.voice.unavailableDemo, { detail })}</span>}
     </p>
   );
+}
+
+/** Where voice typing works: every major browser on a computer when Whisper is on, or only Chrome. */
+export function unavailableNote(): string {
+  return WHISPER_ENABLED ? copy.voice.unavailableAnyBrowser : copy.voice.unavailable;
+}
+
+/** "Getting voice typing ready": Whisper's first download is bigger, so it says so. */
+export function preparingNote(engine: SpeechEngine): string {
+  return engine === 'whisper' ? copy.voice.preparingWhisper : copy.voice.preparing;
 }
 
 const listenForNothing = () => {};

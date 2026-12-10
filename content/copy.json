@@ -470,7 +470,8 @@
       "blocked": "The microphone is off for this page. You can turn it on in your browser settings, or type instead.",
       "noSpeech": "We did not hear anything. You can try again or type instead.",
       "install": "Voice typing could not be set up. You can type instead.",
-      "other": "Voice typing stopped. You can try again or type instead."
+      "other": "Voice typing stopped. You can try again or type instead.",
+      "slow": "This computer is too slow for voice typing. You can type instead."
     },
     "unavailableDemo": "(Demo only: the browser said “{detail}.”)",
     "guide": {
@@ -584,7 +585,10 @@
         "questionsDone": "Ready to review everything?",
         "review": "Your summary is ready. Do you want to copy it or print it?",
         "route": "These are the forms that fit. Ready to go on?"
-      }
-    }
+      },
+      "offerUnavailableAnyBrowser": "You can fill in this whole form by voice on a computer, in recent versions of Chrome, Edge, Firefox, and Safari. It does not work in this browser."
+    },
+    "preparingWhisper": "Getting voice typing ready. The first time, this downloads about 50 MB and can take a minute.",
+    "unavailableAnyBrowser": "Voice typing is not available in this browser. It works on a computer in recent versions of Chrome, Edge, Firefox, and Safari. You can type instead."
   }
 }

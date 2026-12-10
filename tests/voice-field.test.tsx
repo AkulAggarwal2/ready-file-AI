@@ -55,7 +55,7 @@ describe('where the microphones are', () => {
     uninstallVoice();
     const user = renderApp();
     await toStory(user);
-    expect(await screen.findByText(copy.voice.unavailable, { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText(copy.voice.unavailableAnyBrowser, { exact: false })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Speak into/ })).toBeNull();
     // Typing still works.
     await user.type(storyBox(), 'We worked together.');

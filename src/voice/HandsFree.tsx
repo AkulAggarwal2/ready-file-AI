@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { HANDS_FREE_RESTART_MS, ON_DEVICE_AI_ENABLED } from '../config';
+import { HANDS_FREE_RESTART_MS, ON_DEVICE_AI_ENABLED, WHISPER_ENABLED } from '../config';
 import { copy, fill } from '../content';
 import { useAppState } from '../state/AppStateProvider';
 import { Tooltip } from '../ui/Tooltip';
@@ -26,7 +26,7 @@ import {
   type PageControl,
 } from './pageControls';
 import { useDictation, useMicrophoneOn } from './useDictation';
-import { MicrophoneIcon } from './VoiceNotes';
+import { MicrophoneIcon, preparingNote } from './VoiceNotes';
 import {
   isBoxCommand,
   matchName,
@@ -692,6 +692,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
       on,
       paused,
       preparing: status === 'preparing',
+      engine: dictation.engine,
       pending: dictation.pending,
       heard,
       message,
@@ -714,6 +715,7 @@ export function HandsFreeProvider({ children }: { children: ReactNode }) {
       on,
       paused,
       dictation.pending,
+      dictation.engine,
       heard,
       message,
       helpOpen,
@@ -767,7 +769,7 @@ export function HandsFreeOffer() {
     >
       <h2 id="hands-free-heading">{h.offerHeading}</h2>
       {!handsFree.available ? (
-        <p>{h.offerUnavailable}</p>
+        <p>{WHISPER_ENABLED ? h.offerUnavailableAnyBrowser : h.offerUnavailable}</p>
       ) : handsFree.on ? (
         <>
           <p className="dictation-status">{h.isOn}</p>
@@ -898,7 +900,7 @@ export function HandsFreeBar() {
                 )}
                 <p className="hands-free-question">{question.prompt}</p>
                 {question.hint && <p className="hands-free-hint">{question.hint}</p>}
-                <p className="hands-free-say">{preparing ? copy.voice.preparing : sayLine(question, answeringInBox)}</p>
+                <p className="hands-free-say">{preparing ? preparingNote(handsFree.engine) : sayLine(question, answeringInBox)}</p>
                 {showChoices && (
                   <ol className="hands-free-choices">
                     {question.choices.map((choice, index) => (
@@ -911,7 +913,7 @@ export function HandsFreeBar() {
                 )}
               </>
             ) : (
-              <p className="hands-free-state">{preparing ? copy.voice.preparing : h.listening}</p>
+              <p className="hands-free-state">{preparing ? preparingNote(handsFree.engine) : h.listening}</p>
             )}
             {/* Hidden from screen readers: it changes with every word. */}
             {words && (

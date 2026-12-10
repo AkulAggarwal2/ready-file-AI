@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { DEMO_MODE } from '../config';
 import { copy, fill } from '../content';
-import { MicrophoneIcon } from './VoiceNotes';
+import { MicrophoneIcon, preparingNote } from './VoiceNotes';
 import { useVoiceField, type VoiceField as VoiceFieldState, type VoiceFieldOptions } from './useVoiceField';
 
 interface Props extends Omit<VoiceFieldOptions, 'question'> {
@@ -93,7 +93,7 @@ function statusMessage({ dictation, checking, added, unrelated }: VoiceFieldStat
   const c = copy.voice;
   if (dictation.error) return c.errors[dictation.error];
   if (dictation.status === 'listening') return c.field.listening;
-  if (dictation.status === 'preparing') return c.preparing;
+  if (dictation.status === 'preparing') return preparingNote(dictation.engine);
   if (checking) return c.field.checking;
   if (unrelated !== null) return fill(c.field.unrelated, { field: label });
   if (added === 'tidied') return fill(c.field.addedTidied, { field: label });

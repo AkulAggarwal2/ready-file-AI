@@ -37,7 +37,7 @@ describe('on-device speech recognition', () => {
 
   it('asks the browser for this language, on this device only', async () => {
     installSpeech();
-    expect(await checkOnDeviceSpeech('en-US')).toEqual({ status: 'available', detail: 'available' });
+    expect(await checkOnDeviceSpeech('en-US')).toEqual({ status: 'available', detail: 'available', engine: 'browser' });
     expect(FakeRecognition.availableCalls).toEqual([{ langs: ['en-US'], processLocally: true }]);
   });
 
@@ -49,7 +49,10 @@ describe('on-device speech recognition', () => {
   ])('reads the answer "%s" as %s', async (answer, status) => {
     installSpeech();
     FakeRecognition.availability = answer;
-    expect(await checkOnDeviceSpeech('en-US')).toEqual({ status, detail: answer });
+    // jsdom can't run Whisper either, so "unavailable" stays unavailable.
+    const check = await checkOnDeviceSpeech('en-US');
+    expect(check).toMatchObject({ status, detail: answer });
+    expect(check.engine).toBe(status === 'unavailable' ? undefined : 'browser');
   });
 
   it('is unavailable when the browser throws', async () => {

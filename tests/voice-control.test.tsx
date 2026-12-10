@@ -102,7 +102,7 @@ describe('turning voice control on and off', () => {
     uninstallVoice();
     renderApp();
     expect(screen.getByRole('heading', { name: hf.offerHeading })).toBeInTheDocument();
-    expect(screen.getByText(hf.offerUnavailable)).toBeInTheDocument();
+    expect(screen.getByText(hf.offerUnavailableAnyBrowser)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: hf.turnOn })).toBeNull();
     expect(screen.queryByRole('switch', { name: hf.switchLabel })).toBeNull();
   });

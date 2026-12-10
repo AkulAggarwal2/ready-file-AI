@@ -50,3 +50,22 @@ export const HANDS_FREE_RESTART_MS = 300;
 // out which choice she means from her own words (src/voice/pickChoice.ts).
 // Off unless ON_DEVICE_AI_ENABLED. She is waiting, so this is short.
 export const CHOICE_TIMEOUT_MS = 10 * 1000;
+
+// Voice typing where the browser has no on-device speech recognition (Firefox,
+// Safari, Edge): Whisper runs in the browser, on this device
+// (src/voice/whisper/). Its files come from this site only (/whisper/), and
+// nothing she says leaves the device. Like the on-device AI (section 9), it is
+// off by default: on in demo mode, or when built with VITE_ENABLE_WHISPER=true
+// after `node scripts/fetch-voice-models.mjs`.
+export const WHISPER_ENABLED = DEMO_MODE || import.meta.env.VITE_ENABLE_WHISPER === 'true';
+export const WHISPER_BASE = '/whisper/';
+// The smallest English model (about 41 MB): about a second per sentence on a
+// normal laptop, measured in the voice lab (voice-lab.html).
+export const WHISPER_MODEL = 'onnx-community/whisper-tiny.en';
+// A phrase ends after this much quiet, like the browser's own speech recognition.
+export const WHISPER_PHRASE_PAUSE_MS = 700;
+// With no speech at all for this long, listening stops (as the browser's does).
+export const WHISPER_NO_SPEECH_MS = 8000;
+// A computer that takes longer than this for a short test phrase is too slow:
+// voice typing is not offered there, and she types instead.
+export const WHISPER_TOO_SLOW_MS = 5000;
