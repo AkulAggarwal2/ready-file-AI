@@ -133,8 +133,8 @@ export default defineConfig(({ command, mode }) => {
         input: {
           main: resolve(import.meta.dirname, 'index.html'),
           desk: resolve(import.meta.dirname, 'desk.html'),
-        },
           about: resolve(import.meta.dirname, 'about.html'),
+        },
       },
     },
     test: {
