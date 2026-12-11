@@ -21,7 +21,7 @@ const contentSecurityPolicy = (whisper: boolean): Plugin => ({
   transformIndexHtml(html, ctx) {
     const isDesk = ctx.path.endsWith('desk.html');
     const allowsFonts = isDesk || ctx.path.endsWith('about.html');
-    const withWhisper = whisper && !isDesk;
+    const withWhisper = whisper && !allowsFonts;
     const policy = [
       "default-src 'self'",
       withWhisper ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'",
