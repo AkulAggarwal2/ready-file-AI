@@ -1,5 +1,7 @@
 import { CHILD_RELATIONSHIPS, RELATIONSHIPS, type Ground, type Relationship, type YesNoUnknown } from '../checker';
 import { copy, fill, type SafetyAnswer } from '../content';
+import type { TextField } from '../voice/incidentAnswers';
+import { appendSpoken, appendWords } from '../voice/transcript';
 import type { Answer, Answers } from '../forms/questionnaire';
 import { currentOutcome, type RouteAnswer } from '../forms/routing';
 import { createIncident, mergeIncidents, type Incident, type IncidentFields, type LogEntry } from '../organizer';
@@ -117,6 +119,7 @@ export type Action =
   | { type: 'backToQuestion' }
   | { type: 'questionReturned' }
   | { type: 'updateIncident'; id: string; changes: Partial<IncidentFields> }
+  | { type: 'appendToIncident'; id: string; field: TextField; phrase: string }
   | { type: 'addIncident' }
   | { type: 'deleteIncident'; id: string }
   | { type: 'mergeWithNext'; id: string }
@@ -129,7 +132,9 @@ export type Action =
   | { type: 'dismissFinding'; key: string }
   | { type: 'setSafetyAnswer'; id: string; answer: SafetyAnswer | null }
   | { type: 'focusHandled' }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  // Says something to screen readers through the page's one announcement area (voice control uses it).
+  | { type: 'announce'; text: string };
 
 export const headingId = (incidentId: string) => `${incidentId}-heading`;
 export const moveButtonId = (incidentId: string, direction: 'up' | 'down') => `${incidentId}-move-${direction}`;
@@ -238,6 +243,18 @@ export function reducer(state: AppState, action: Action): AppState {
           incident.id === action.id ? { ...incident, ...action.changes } : incident,
         ),
       };
+    case 'appendToIncident': {
+      // A spoken answer is added after what is already in the field, never over it.
+      const append = action.field === 'place' ? appendWords : appendSpoken;
+      return {
+        ...state,
+        incidents: state.incidents.map((incident) =>
+          incident.id === action.id
+            ? { ...incident, [action.field]: append(incident[action.field], action.phrase) }
+            : incident,
+        ),
+      };
+    }
     case 'addIncident': {
       // A new incident opens on the date picker. "I know about when" and
       // "I don't remember" are still one choice away.
@@ -356,6 +373,8 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case 'focusHandled':
       return { ...state, focusTarget: null };
+    case 'announce':
+      return { ...state, announcement: action.text };
     case 'reset':
       return initialState;
   }

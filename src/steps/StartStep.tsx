@@ -5,6 +5,7 @@ import { SafetyNote } from '../safety/SafetyNote';
 import { useAppState } from '../state/AppStateProvider';
 import { useVariant } from '../state/useVariant';
 import { StepHeading } from '../ui/StepHeading';
+import { ASK_ATTRIBUTE } from '../voice/formQuestions';
 import { Glossed, Term } from '../ui/Term';
 
 export const RELATIONSHIP_ID = 'relationship';
@@ -106,7 +107,7 @@ export function StartStep() {
       </select>
 
       <div className="button-row">
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary" {...{ [ASK_ATTRIBUTE]: copy.voice.handsFree.ask.start }}>
           {copy.start.begin}
         </button>
       </div>

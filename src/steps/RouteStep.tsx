@@ -5,6 +5,8 @@ import { routeState, routing, type RouteOutcome } from '../forms/routing';
 import { useAppState } from '../state/AppStateProvider';
 import { StepHeading } from '../ui/StepHeading';
 import { ChoiceHelp, Glossed } from '../ui/Term';
+import { ASK_ATTRIBUTE, AUTO_SUBMIT_ATTRIBUTE } from '../voice/formQuestions';
+import { HandsFreeOffer } from '../voice/HandsFree';
 
 /**
  * Asks who the order is for and what she is trying to do, one question at a
@@ -44,7 +46,8 @@ function RouteQuestion({ nodeId }: { nodeId: string }) {
   }
 
   return (
-    <form onSubmit={next} autoComplete="off">
+    // By voice, picking an answer presses Continue too.
+    <form onSubmit={next} autoComplete="off" {...{ [AUTO_SUBMIT_ATTRIBUTE]: '' }}>
       <p className="eyebrow">{fill(c.questionNumber, { n: state.route.length + 1 })}</p>
       <StepHeading>{c.heading}</StepHeading>
       {state.route.length === 0 && (
@@ -52,6 +55,8 @@ function RouteQuestion({ nodeId }: { nodeId: string }) {
           <Glossed text={c.intro} />
         </p>
       )}
+      {/* On the very first screen, so someone who can't use a mouse finds it first. */}
+      {state.route.length === 0 && <HandsFreeOffer />}
 
       <fieldset aria-labelledby={legendId} aria-describedby={node.hint ? `route-${nodeId}-hint` : undefined}>
         <legend id={legendId}>
@@ -168,7 +173,12 @@ function RouteResult({ outcome }: { outcome: RouteOutcome }) {
           {c.back}
         </button>
         {outcome.flow === 'petition' || outcome.flow === 'form' ? (
-          <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: 'routeDone' })}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => dispatch({ type: 'routeDone' })}
+            {...{ [ASK_ATTRIBUTE]: copy.voice.handsFree.ask.route }}
+          >
             {outcome.flow === 'petition' ? c.toPetition : c.toForm}
           </button>
         ) : (

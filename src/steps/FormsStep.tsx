@@ -19,6 +19,7 @@ import { useAppState } from '../state/AppStateProvider';
 import { useVariant } from '../state/useVariant';
 import { StepHeading } from '../ui/StepHeading';
 import { ChoiceHelp, Glossed, LabelHelp } from '../ui/Term';
+import { ASK_ATTRIBUTE } from '../voice/formQuestions';
 
 const domId = (id: string) => `f-${id.replace(/[^\w-]/g, '-')}`;
 
@@ -77,7 +78,12 @@ export function FormsStep() {
           </button>
         )}
         {index < total && (
-          <button type="button" className="btn btn-primary" onClick={() => go(index + 1)}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => go(index + 1)}
+            {...{ [ASK_ATTRIBUTE]: copy.voice.handsFree.ask.formsNext }}
+          >
             {index === total - 1 ? c.toDownload : c.next}
           </button>
         )}

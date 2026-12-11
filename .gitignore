@@ -4,6 +4,9 @@ dist
 .DS_Store
 .claude/launch.json
 
+# Voice lab: downloaded models and runtime (node scripts/fetch-voice-models.mjs)
+whisper-files/
+
 # Python assistant
 .env
 assistant/.env

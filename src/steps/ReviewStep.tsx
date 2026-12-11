@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ASK_ATTRIBUTE } from '../voice/formQuestions';
 import { copy, copyFor } from '../content';
 import { summarySections, summaryText, type SummarySection } from '../review/summary';
 import { ORGANIZE_HEADING_ID } from '../state/appState';
@@ -43,7 +44,7 @@ export function ReviewStep() {
         {summary}
       </pre>
 
-      <div className="button-row">
+      <div className="button-row" {...{ [ASK_ATTRIBUTE]: copy.voice.handsFree.ask.review }}>
         <button type="button" className="btn btn-primary" onClick={copySummary}>
           {c.copy}
         </button>
@@ -75,7 +76,12 @@ export function ReviewStep() {
           <Glossed text={c.formSource} />
         </p>
         <div className="button-row">
-          <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: 'goTo', step: 'forms' })}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => dispatch({ type: 'goTo', step: 'forms' })}
+            {...{ [ASK_ATTRIBUTE]: copy.voice.handsFree.ask.toForms }}
+          >
             {c.toForms}
           </button>
         </div>
