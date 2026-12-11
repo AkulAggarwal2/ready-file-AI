@@ -10,7 +10,7 @@
         "value": 2
       },
       "questionText": "Stalking means two or more incidents. Are there other times?",
-      "sourceCitation": "PO-0102, Instructions for Petition for an Order for Protection (Filed by Person Seeking Protection), rev. 05/14/25, definition of stalking (\"course of conduct\" means two or more incidents); R.W. v. J.W., 160 N.E.3d 195 (Ind. Ct. App. 2020) (\"repeated\" means more than once); C.S. v. T.K., 118 N.E.3d 78 (Ind. Ct. App. 2019) (one incident is not enough)",
+      "sourceCitation": "PO-0102, Instructions for Petition for an Order for Protection (Filed by Person Seeking Protection), rev. 05/14/25, definition of stalking (\"course of conduct\" means two or more incidents); R.W. v. J.W., 160 N.E.3d 195, 203 (Ind. Ct. App. 2020) (\"repeated\" means more than once); C.S. v. T.K., 118 N.E.3d 78 (Ind. Ct. App. 2019) (one incident is not enough)",
       "verified": true,
       "staffText": {
         "by": "n",
@@ -59,7 +59,7 @@
         "type": "presentThreatMissing"
       },
       "questionText": "Do you think this person could hurt you now? The court looks at whether the person is a real danger today, for example because of threats, past violence, or weapons.",
-      "sourceCitation": "Ind. Code § 34-26-5-9(h); S.H. v. D.W., 139 N.E.3d 214 (Ind. 2020) (the threat must be present and credible, viewed objectively); 14 Ind. Prac., Family Law § 8:16 (factors)",
+      "sourceCitation": "Ind. Code § 34-26-5-9(h); S.H. v. D.W., 139 N.E.3d 214, 219–20 (Ind. 2020) (the threat must be present and credible, viewed objectively); S.D. v. G.D., 211 N.E.3d 494, 499 (Ind. 2023) (courts may weigh the parties' history and relationship, the respondent's past behavior, the nature of the respondent's actions, and demeanor in court); 14 Ind. Prac., Family Law § 8:16 (credible threat and lapse of time)",
       "verified": true
     },
     {
@@ -72,7 +72,7 @@
         "type": "askedToStopMissing"
       },
       "questionText": "Did you ever tell this person to stop contacting you? If you did, the court may ask when and how.",
-      "sourceCitation": "Maurer v. Cobb-Maurer, 994 N.E.2d 753 (Ind. Ct. App. 2013) (no evidence she asked him to stop); Ind. Code § 35-45-10-3 (defining impermissible contact)",
+      "sourceCitation": "Maurer v. Cobb-Maurer, 994 N.E.2d 753, 759 (Ind. Ct. App. 2013) (no evidence she asked him to stop); but see D.B. v. M.B., No. 25A-PO-3278, 2026 WL 2566346 (Ind. Ct. App. Aug. 31, 2026) (no statutory duty to ask the respondent to stop); Ind. Code § 35-45-10-3 (defining impermissible contact)",
       "verified": true
     },
     {
@@ -96,7 +96,7 @@
         "type": "feelingMissing"
       },
       "questionText": "How did these incidents make you feel? For stalking, the court looks at whether they made you feel frightened, threatened, or intimidated, including afraid of being hurt.",
-      "sourceCitation": "PO-0102 instructions, definition of stalking (Ind. Code § 35-45-10-1); H.R. v. M.R., 262 N.E.3d 915 (Ind. Ct. App. 2025) (distress without fear of physical harm was not enough); Maurer v. Cobb-Maurer, 994 N.E.2d 753 (Ind. Ct. App. 2013)",
+      "sourceCitation": "PO-0102 instructions, definition of stalking (Ind. Code § 35-45-10-1); H.R. v. M.R., 262 N.E.3d 915, 922 (Ind. Ct. App. 2025) (distress without fear of physical harm was not enough); Maurer v. Cobb-Maurer, 994 N.E.2d 753 (Ind. Ct. App. 2013)",
       "verified": true
     },
     {
