@@ -417,6 +417,7 @@ label {
 }
 
 input[type='text'],
+input[type='tel'],
 input[type='date'],
 select,
 textarea {
@@ -434,6 +435,7 @@ textarea {
 }
 
 input[type='text']:focus,
+input[type='tel']:focus,
 input[type='date']:focus,
 select:focus,
 textarea:focus {
@@ -1005,7 +1007,7 @@ blockquote {
 
 /* A question chip that opens its incident at the field it is about. */
 .chip-button {
-  min-height: 32px;
+  min-height: 44px;
   border: 1px solid currentColor;
   font: inherit;
   font-size: var(--text-sm);
@@ -1506,6 +1508,7 @@ p.note {
 textarea,
 .summary,
 input[type='text'],
+input[type='tel'],
 input[type='date'],
 select {
   text-align: center;
@@ -2208,5 +2211,21 @@ h1,
 
   .step-list.many + .step-now {
     display: block;
+  }
+}
+
+/* Phone and hotline links in the help panel are easy to tap. */
+.resources-panel li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+}
+
+/* On short screens the open help panel would cover most of the page, so it scrolls in a smaller box. */
+@media (max-height: 700px) {
+  .resources-panel {
+    max-height: 35vh;
+    max-height: 35dvh;
   }
 }

@@ -18,6 +18,8 @@ export interface Resource {
 export interface SafetyQuestion {
   id: string;
   question: string;
+  // What a parent or next friend filing for a child sees instead of question.
+  childQuestion?: string;
   // How a "yes" reads to court staff in Desk.
   staffLabel: string;
   sourceCitation: string;
@@ -52,6 +54,11 @@ export function copyFor(variant: Variant): Copy {
 export const rules = validateRules(rulesJson.rules);
 export const resources: Resource[] = resourcesJson.resources;
 export const safetyQuestions: SafetyQuestion[] = safetyJson.questions;
+
+/** The question as worded for whoever is filing: a child's petition uses childQuestion when there is one. */
+export function questionText(q: SafetyQuestion, variant: Variant): string {
+  return variant === 'child' && q.childQuestion ? q.childQuestion : q.question;
+}
 
 /** Fills {placeholders} in a copy string. */
 export function fill(template: string, values: Record<string, string | number>): string {

@@ -8,8 +8,10 @@ import { dirname, resolve } from 'node:path';
 // builds, a Content Security Policy makes the browser refuse any request to
 // another site. It is left out in development because the dev server needs
 // its own live-reload connection.
-// Desk (desk.html) self-hosts its fonts, so only its policy allows fonts from
-// this site. ReadyFile's policy still blocks fonts entirely.
+// Desk (desk.html) and the About page (about.html) self-host their fonts, so
+// only their policies allow fonts from this site. ReadyFile's policy still
+// blocks fonts entirely. data: covers the one font file small enough that Vite
+// inlines it into the CSS; it is still part of the page, not another site.
 // With Whisper (voice typing in Firefox and Safari), ReadyFile may also load
 // its model from this site (connect-src 'self') and run WebAssembly
 // ('wasm-unsafe-eval'). Nothing from another site, ever.
@@ -18,6 +20,7 @@ const contentSecurityPolicy = (whisper: boolean): Plugin => ({
   apply: 'build',
   transformIndexHtml(html, ctx) {
     const isDesk = ctx.path.endsWith('desk.html');
+    const allowsFonts = isDesk || ctx.path.endsWith('about.html');
     const withWhisper = whisper && !isDesk;
     const policy = [
       "default-src 'self'",
@@ -25,7 +28,7 @@ const contentSecurityPolicy = (whisper: boolean): Plugin => ({
       "style-src 'self'",
       "img-src 'self' data:",
       withWhisper ? "connect-src 'self'" : "connect-src 'none'",
-      isDesk ? "font-src 'self'" : "font-src 'none'",
+      allowsFonts ? "font-src 'self' data:" : "font-src 'none'",
       "form-action 'none'",
       "base-uri 'none'",
       "object-src 'none'",
@@ -131,6 +134,7 @@ export default defineConfig(({ command, mode }) => {
           main: resolve(import.meta.dirname, 'index.html'),
           desk: resolve(import.meta.dirname, 'desk.html'),
         },
+          about: resolve(import.meta.dirname, 'about.html'),
       },
     },
     test: {

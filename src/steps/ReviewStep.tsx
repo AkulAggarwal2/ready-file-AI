@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ASK_ATTRIBUTE } from '../voice/formQuestions';
-import { copy } from '../content';
+import { copy, copyFor } from '../content';
 import { summarySections, summaryText, type SummarySection } from '../review/summary';
 import { ORGANIZE_HEADING_ID } from '../state/appState';
 import { useAppState } from '../state/AppStateProvider';
@@ -13,9 +13,9 @@ import { Glossed } from '../ui/Term';
 export function ReviewStep() {
   const { state, dispatch } = useAppState();
   const [copyStatus, setCopyStatus] = useState('');
-  const c = copy.review;
   const { grounds } = state;
   const variant = useVariant();
+  const c = copyFor(variant).review;
   const sections = summarySections(grounds, state.incidents, state.story, state.relationship, state, state.safetyAnswers, variant);
   const summary = summaryText(sections);
 
@@ -71,6 +71,7 @@ export function ReviewStep() {
           {grounds.length === 1 && grounds[0] === 'harassment' && <li><Glossed text={c.formHarassment} /></li>}
           {grounds.includes('sex-offense') && <li><Glossed text={c.formSexOffense} /></li>}
         </ul>
+        <p>{copyFor(variant).review.notOnForm}</p>
         <p className="hint">
           <Glossed text={c.formSource} />
         </p>

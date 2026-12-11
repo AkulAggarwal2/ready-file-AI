@@ -189,6 +189,28 @@ describe('4. Quick exit', () => {
     expect(leaveSite).toHaveBeenCalledWith(copy.quickExit.url);
     expect(screen.getByRole('heading', { level: 1, name: copy.route.heading })).toBeInTheDocument();
   });
+
+  it('does not count an Escape that closes a definition, but still leaves on the next two', async () => {
+    const user = renderApp();
+    const term = screen.getByRole('button', { name: 'protection order' });
+    await user.click(term);
+    expect(term).toHaveAttribute('aria-expanded', 'true');
+
+    // The first Escape closes the definition, the second is the first one that counts.
+    await user.keyboard('{Escape}{Escape}');
+    expect(term).toHaveAttribute('aria-expanded', 'false');
+    expect(leaveSite).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(leaveSite).toHaveBeenCalledWith(copy.quickExit.url);
+  });
+
+  it('leaves right away on one press of the button even with a definition open', async () => {
+    const user = renderApp();
+    await user.click(screen.getByRole('button', { name: 'protection order' }));
+    await user.click(screen.getByRole('button', { name: copy.quickExit.label }));
+    expect(leaveSite).toHaveBeenCalledWith(copy.quickExit.url);
+  });
 });
 
 describe('5. Timeout', () => {
@@ -470,16 +492,58 @@ describe('11. Questions about the person', () => {
   });
 });
 
+describe('11b. Typed incident dates', () => {
+  async function typeDate(text: string) {
+    const user = renderApp();
+    await begin(user, 'Stalking');
+    await addIncident(user, 'Sent fourteen texts in one night saying he knew where I worked and lived.');
+    await user.selectOptions(screen.getByRole('combobox', { name: copy.incident.dateLabel }), 'exact');
+    const input = screen.getByLabelText(copy.incident.exactLabel);
+    await user.click(input);
+    await user.paste(text);
+    await user.tab();
+    return user;
+  }
+
+  it.each([
+    ['October 17, 2026', 'October 17, 2026'],
+    ['08/14/2026', 'August 14, 2026'],
+    ['05/05/2026', 'May 5, 2026'],
+    ['09/14/2026', 'September 14, 2026'],
+    ['9/14/2026', 'September 14, 2026'],
+    ['2026-10-17', 'October 17, 2026'],
+  ])('reads "%s" as a full date', async (typed, shown) => {
+    const user = await typeDate(typed);
+    expect(screen.queryByText(copy.incident.dateMovedNote)).toBeNull();
+    await toQuestions(user);
+    await user.click(screen.getByRole('button', { name: copy.check.toReview }));
+    expect(summaryText()).toContain(fill(copy.summary.when, { when: shown }));
+  });
+
+  it.each(['9/14', '03/04/2026', 'September 2026', 'Around Labor Day', 'last month'])(
+    'keeps "%s" as an "about when" date and says so',
+    async (typed) => {
+      const user = await typeDate(typed);
+      expect(screen.getByText(copy.incident.dateMovedNote)).toBeInTheDocument();
+      expect(screen.getByLabelText(copy.incident.approximateLabel)).toHaveValue(typed);
+      await toQuestions(user);
+      await user.click(screen.getByRole('button', { name: copy.check.toReview }));
+      expect(summaryText()).toContain(fill(copy.summary.when, { when: typed }));
+      expect(summaryText()).not.toContain(copy.summary.dateUnknown);
+    },
+  );
+});
+
 describe('12. Numbers and pages match the form', () => {
   async function addDated(user: User, details: string, date: string) {
     await addIncident(user, details);
     const kinds = screen.getAllByRole('combobox', { name: copy.incident.dateLabel });
     await user.selectOptions(kinds[kinds.length - 1], 'exact');
-    const dates = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    const dates = screen.getAllByLabelText(copy.incident.exactLabel);
     fireEvent.change(dates[dates.length - 1], { target: { value: date } });
   }
 
-  it('keeps her order and numbers everywhere, and asks once if full dates are out of order', async () => {
+  it('keeps her order on the Incidents and Questions steps, puts the summary oldest first, and asks once if full dates are out of order', async () => {
     const user = renderApp();
     await begin(user, 'Stalking');
     await addDated(user, 'Sent fourteen texts in one night saying he knew where I worked and lived.', '2026-10-02');
@@ -497,12 +561,13 @@ describe('12. Numbers and pages match the form', () => {
     await user.click(screen.getByRole('button', { name: copy.check.addMore }));
     expect(screen.getByRole('heading', { level: 1, name: copy.organize.heading })).toHaveFocus();
 
-    // The summary keeps her order and numbers, with readable dates.
+    // The summary is oldest first, numbered like the court form, with readable dates.
     await toQuestions(user);
     await user.click(screen.getByRole('button', { name: copy.check.toReview }));
     const text = summaryText();
-    expect(text.indexOf('fourteen texts')).toBeLessThan(text.indexOf('screen door'));
-    expect(text.indexOf(fill(copy.summary.incident, { n: 2 }))).toBeLessThan(text.indexOf('screen door'));
+    expect(text.indexOf('screen door')).toBeLessThan(text.indexOf('fourteen texts'));
+    expect(text.indexOf(fill(copy.summary.incident, { n: 1 }))).toBeLessThan(text.indexOf('screen door'));
+    expect(text.indexOf(fill(copy.summary.incident, { n: 2 }))).toBeLessThan(text.indexOf('fourteen texts'));
     expect(text).toContain(fill(copy.summary.when, { when: 'September 14, 2026' }));
   });
 
@@ -713,6 +778,29 @@ describe('15. Your situation picks the court forms', () => {
     expect(screen.queryByRole('button', { name: copy.route.back })).toBeNull();
   });
 
+  it('gives a person who was served a next step instead of a dead end', async () => {
+    const user = renderApp();
+    await choose(user, 'Someone asked the court for an order against me', 'A Notice to Appear at a hearing');
+    expect(screen.getByRole('heading', { level: 1, name: 'A Notice to Appear' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: copy.route.infoNextHeading })).toBeInTheDocument();
+    expect(screen.getByText(sentence(copy.route.infoNext))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: copy.route.startOver }));
+    expect(screen.getByRole('radio', { name: 'Me' })).not.toBeChecked();
+  });
+
+  it('lets a person who is not sure where it happened continue', async () => {
+    const user = renderApp();
+    await choose(user, 'Me', 'Ask for a new protection order', "I'm not sure");
+    expect(screen.queryByText(copy.route.chooseOne)).toBeNull();
+    expect(screen.getByRole('button', { name: copy.route.toPetition })).toBeInTheDocument();
+  });
+
+  it('says on the forms list that the story comes next and nothing is filed', async () => {
+    const user = renderApp();
+    await choose(user, 'Me', 'Ask for a new protection order', "I'm not sure");
+    expect(screen.getByText(sentence(copy.route.petitionNext))).toBeInTheDocument();
+  });
+
   it('explains that a no contact order comes from a criminal case', async () => {
     const user = renderApp();
     await choose(user, 'Me', 'I want a no contact order in a criminal case');
@@ -870,6 +958,12 @@ describe('18. Forms for an existing order', () => {
     const steps = within(screen.getByRole('navigation', { name: copy.app.stepsLabel })).getAllByRole('button');
     expect(steps.map((b) => b.textContent)).toEqual([copy.app.steps.route, copy.app.steps.forms]);
     expect(screen.getByRole('textbox', { name: 'Case number' })).toBeInTheDocument();
+  });
+
+  it('says on the route screen that the form is not filed for her', async () => {
+    const user = renderApp();
+    await choose(user, 'Me', 'I already have a protection order', 'An Indiana court', 'Make the order last longer');
+    expect(screen.getByText(sentence(copy.route.formNext))).toBeInTheDocument();
   });
 
   it('shows "How did the person break the order?" only when it was broken', async () => {

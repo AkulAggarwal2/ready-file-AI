@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CHILD_RELATIONSHIPS, RELATIONSHIPS, type Ground, type Relationship } from '../checker';
-import { IDLE_TIMEOUT_MS } from '../config';
-import { copyFor, fill } from '../content';
+import { copyFor } from '../content';
+import { SafetyNote } from '../safety/SafetyNote';
 import { useAppState } from '../state/AppStateProvider';
 import { useVariant } from '../state/useVariant';
 import { StepHeading } from '../ui/StepHeading';
@@ -36,6 +36,17 @@ export function StartStep() {
     dispatch({ type: 'focusHandled' });
   }, [state.focusTarget, dispatch]);
 
+  // Saved as she goes, so jumping to another step from the step bar keeps what she checked.
+  function save(nextGrounds: Ground[], nextRelationship: Relationship | null) {
+    setGrounds(nextGrounds);
+    setRelationship(nextRelationship);
+    dispatch({
+      type: 'setStartAnswers',
+      grounds: groundList.filter((g) => nextGrounds.includes(g)),
+      relationship: nextRelationship,
+    });
+  }
+
   function begin(event: FormEvent) {
     event.preventDefault();
     // Never blocks: with nothing checked, she continues as not sure.
@@ -51,12 +62,7 @@ export function StartStep() {
       </p>
       <p className="note">{copy.start.notFiling}</p>
 
-      <section className="callout" aria-labelledby="safety-heading">
-        <h2 id="safety-heading">{copy.start.safetyHeading}</h2>
-        <p>
-          <Glossed text={fill(copy.start.safetyNote, { minutes: IDLE_TIMEOUT_MS / 60000 })} />
-        </p>
-      </section>
+      <SafetyNote />
 
       <fieldset aria-describedby="grounds-hint">
         <legend>{copy.start.groundsLegend}</legend>
@@ -72,7 +78,7 @@ export function StartStep() {
                 value={ground}
                 checked={grounds.includes(ground)}
                 onChange={(e) =>
-                  setGrounds(e.target.checked ? [...grounds, ground] : grounds.filter((g) => g !== ground))
+                  save(e.target.checked ? [...grounds, ground] : grounds.filter((g) => g !== ground), relationship)
                 }
               />
               {copy.start.grounds[ground]}
@@ -90,7 +96,7 @@ export function StartStep() {
         id={RELATIONSHIP_ID}
         aria-describedby="relationship-hint"
         value={relationship ?? ''}
-        onChange={(e) => setRelationship((e.target.value || null) as Relationship | null)}
+        onChange={(e) => save(grounds, (e.target.value || null) as Relationship | null)}
       >
         <option value="">{r['']}</option>
         {relationshipList.map((value) => (

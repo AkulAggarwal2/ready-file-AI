@@ -2,6 +2,7 @@ import { ACTS, CHILD_ACTS, type Act, type Ground, type Relationship } from '../c
 import { visibleAnswers, type Answer, type Answers, type EarlierAnswers, type Field, type Questionnaire } from '../forms/questionnaire';
 import { fill } from '../content';
 import type { Incident } from '../organizer';
+import { inDateOrder } from '../organizer/incidentOrder';
 import { hasKey, pdfMap } from './maps';
 import type { StampValues } from './stamp';
 
@@ -186,15 +187,16 @@ export function po0100Values(input: PacketInput): FormValues {
   const acts = new Set<Act>(input.incidents.flatMap((incident) => incident.acts));
   for (const act of ACTS) values[`q7.${act}`] = acts.has(act);
 
-  // Question 8: 3 incidents fit; the rest go on Attachment 8a.
+  // Question 8: oldest first. 3 incidents fit; the rest go on Attachment 8a.
   const incidentBlocks: AttachmentBlock[] = [];
-  input.incidents.forEach((incident, index) => {
+  inDateOrder(input.incidents).forEach((incident, index) => {
     const n = index + 1;
     if (n <= 3) {
       values[`q8.${n}.date`] = incidentDate(incident);
       values[`q8.${n}.place`] = incident.place.trim();
       values[`q8.${n}.description`] = incident.description.trim();
       values[`q8.${n}.present`] = incident.present.trim();
+      continuable[`q8.${n}.date`] = { label: '8a', heading: `Incident #${n}: date (continued)` };
       continuable[`q8.${n}.place`] = { label: '8a', heading: `Incident #${n}: place (continued)` };
       continuable[`q8.${n}.description`] = { label: '8a', heading: `Incident #${n}: description (continued)` };
       continuable[`q8.${n}.present`] = { label: '8a', heading: `Incident #${n}: people present (continued)` };

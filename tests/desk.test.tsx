@@ -2,7 +2,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import rulesJson from '../content/rules.json';
 import { DeskApp } from '../src/desk/DeskApp';
 import { deskCopy, plural, samplePetitions } from '../src/desk/content';
@@ -103,7 +103,15 @@ describe('3. Traceable', () => {
   });
 });
 
+/** Moves the real clock past the guard that ignores a send click right after a hold. */
+function laterClick() {
+  const now = Date.now();
+  vi.spyOn(Date, 'now').mockReturnValue(now + 1000);
+}
+
 describe('4. Never holds on its own', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('nothing is held on load; a hold starts only from "Hold for follow-up"; "Send to magistrate now" works', async () => {
     const user = renderDesk();
     await user.click(filterButton('all'));
@@ -112,9 +120,55 @@ describe('4. Never holds on its own', () => {
     await openPetition(user, 'dana');
     await user.click(screen.getByRole('button', { name: deskCopy.hold.holdButton }));
     expect(screen.getByRole('heading', { name: 'Hold ends Tuesday at 8:37 am' })).toBeInTheDocument();
+    laterClick();
     await user.click(screen.getByRole('button', { name: deskCopy.hold.sendNow }));
     expect(screen.getByRole('heading', { name: deskCopy.hold.sentTitle })).toBeInTheDocument();
     expect(screen.getAllByText('T. Reyes sent the petition to the magistrate.').length).toBeGreaterThan(0);
+  });
+
+  it('a second click right after "Hold for follow-up" does not send the petition', async () => {
+    const user = renderDesk();
+    await openPetition(user, 'dana');
+    await user.click(screen.getByRole('button', { name: deskCopy.hold.holdButton }));
+    // The send button now sits where the hold button was.
+    await user.click(screen.getByRole('button', { name: deskCopy.hold.sendNow }));
+    expect(screen.queryByRole('heading', { name: deskCopy.hold.sentTitle })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: deskCopy.hold.sendNow })).toBeInTheDocument();
+    laterClick();
+    await user.click(screen.getByRole('button', { name: deskCopy.hold.sendNow }));
+    expect(screen.getByRole('heading', { name: deskCopy.hold.sentTitle })).toBeInTheDocument();
+  });
+
+  it('announces hold results in a status region and keeps focus on the panel heading', async () => {
+    const user = renderDesk();
+    await openPetition(user, 'dana');
+    const status = () => screen.getAllByRole('status').find((el) => el.classList.contains('sr-only'))!;
+    expect(status()).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole('button', { name: deskCopy.hold.holdButton }));
+    expect(status()).toHaveTextContent(/T\. Reyes held the petition for follow-up until/);
+    expect(screen.getByRole('heading', { name: /^Hold ends/ })).toHaveFocus();
+
+    laterClick();
+    await user.click(screen.getByRole('button', { name: deskCopy.hold.sendNow }));
+    expect(status()).toHaveTextContent('T. Reyes sent the petition to the magistrate.');
+    expect(screen.getByRole('heading', { name: deskCopy.hold.sentTitle })).toHaveFocus();
+  });
+
+  it('announces a logged call and the jump to the end of the hold', async () => {
+    const user = renderDesk();
+    await openPetition(user, 'dana');
+    const status = () => screen.getAllByRole('status').find((el) => el.classList.contains('sr-only'))!;
+    await user.click(screen.getByRole('button', { name: deskCopy.hold.holdButton }));
+    await user.click(screen.getByRole('button', { name: deskCopy.contactPanel.logCall }));
+    await user.click(screen.getByRole('radio', { name: deskCopy.contactPanel.callResults.noAnswer }));
+    await user.click(screen.getByRole('button', { name: deskCopy.contactPanel.saveCall }));
+    expect(status()).toHaveTextContent(/T\. Reyes logged a call/);
+    expect(screen.getByRole('heading', { name: deskCopy.contactPanel.title })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: deskCopy.demo.jumpEnd }));
+    expect(status()).toHaveTextContent(deskCopy.log.holdEnded);
+    expect(screen.getByRole('heading', { name: deskCopy.hold.sentTitle })).toHaveFocus();
   });
 
   it('without a phone number, the hold button is off', async () => {
@@ -132,7 +186,7 @@ describe('5. Hold ends', () => {
     await user.click(screen.getByRole('button', { name: deskCopy.hold.holdButton }));
     await user.click(screen.getByRole('button', { name: deskCopy.demo.jumpEnd }));
     expect(screen.getByRole('heading', { name: deskCopy.hold.sentTitle })).toBeInTheDocument();
-    expect(screen.getByText(deskCopy.log.holdEnded)).toBeInTheDocument();
+    expect(screen.getAllByText(deskCopy.log.holdEnded).length).toBeGreaterThan(0);
     await goTo(user, 'review');
     expect(screen.getByRole('rowheader', { name: /Whitfield v\. Brenner/ })).toBeInTheDocument();
   });
@@ -159,12 +213,12 @@ describe('7. Call times', () => {
     await openPetition(user, 'lena');
     await user.click(screen.getByRole('button', { name: deskCopy.hold.holdButton }));
     await user.click(screen.getByRole('button', { name: deskCopy.contactPanel.logCall }));
-    expect(screen.getByText(deskCopy.contactPanel.outsideCallTimes)).toBeInTheDocument();
+    expect(screen.getByText(deskCopy.contactPanel.outsideCallTimes)).toHaveAttribute('role', 'alert');
     await user.click(screen.getByRole('button', { name: deskCopy.contactPanel.saveCall }));
-    expect(screen.getByRole('alert')).toHaveTextContent(deskCopy.contactPanel.pickResult);
+    expect(screen.getByText(deskCopy.contactPanel.pickResult)).toHaveAttribute('role', 'alert');
     await user.click(screen.getByRole('radio', { name: deskCopy.contactPanel.callResults.noAnswer }));
     await user.click(screen.getByRole('button', { name: deskCopy.contactPanel.saveCall }));
-    expect(screen.getByText('T. Reyes logged a call: No answer.')).toBeInTheDocument();
+    expect(screen.getAllByText('T. Reyes logged a call: No answer.').length).toBeGreaterThan(0);
   });
 });
 
@@ -176,7 +230,7 @@ describe("8. Lena's flow", () => {
     await user.click(screen.getByRole('button', { name: deskCopy.contactPanel.text }));
     expect(screen.getByText('Link texted at Mon 8:39 am. Not opened yet.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: deskCopy.demo.addIncidents }));
-    expect(screen.getByText('The petitioner filed an amended petition that adds 3 incidents.')).toBeInTheDocument();
+    expect(screen.getAllByText('The petitioner filed an amended petition that adds 3 incidents.').length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: deskCopy.demo.jumpEnd }));
 
     await openBench(user, 'lena');

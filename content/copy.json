@@ -18,7 +18,7 @@
   "quickExit": {
     "label": "Quick exit",
     "url": "https://www.weather.com",
-    "hint": "You can also press the Esc key two times fast to leave."
+    "hint": "You can also press the Esc key two times fast to leave. Leaving clears everything you typed."
   },
   "theme": {
     "label": "Dark mode"
@@ -86,7 +86,9 @@
   },
   "story": {
     "heading": "Your story",
-    "intro": "Now write what happened in your own words. You can write about what led up to these times and how it affected you. This part is optional. You do not have to repeat the dates.",
+    "intro": "Use this part for the background: what led up to these times and how it affected you. What happened each time goes in your incidents, so the court can read each one on its own. This part is optional.",
+    "noIncidentNote": "You wrote a story, but none of your incidents has a description yet. What happened each time can go in an incident, so you can review and edit it.",
+    "noIncidentButton": "Go to incidents",
     "label": "Your story in your own words",
     "hint": "Write as much or as little as you want.",
     "back": "Back to incidents",
@@ -112,7 +114,7 @@
   },
   "organize": {
     "heading": "Add your incidents",
-    "intro": "An incident is one time something happened. Add each one with the date, if you know it. Short notes are fine.",
+    "intro": "An incident is one time something happened. Put what happened here, one incident for each time, with the date if you know it. Short notes are fine. If you are not sure how to split it up, one incident is okay. You can add more later.",
     "empty": "There are no incidents yet. You can add one below.",
     "add": "Add an incident",
     "back": "Back",
@@ -130,6 +132,8 @@
       "unknown": "I don't remember"
     },
     "exactLabel": "Date",
+    "exactHint": "For example: 9/14/2026 or September 14, 2026. If you only know part of the date, type it anyway.",
+    "dateMovedNote": "We could not read that as a full date, so we kept your words under \"About when\". You can change them here.",
     "approximateLabel": "About when",
     "approximateHint": "For example: early March, or the week before Thanksgiving.",
     "placeLabel": "Where did it happen?",
@@ -145,6 +149,12 @@
     },
     "evidenceLabel": "Proof you have (optional)",
     "evidenceHint": "For example: screenshots, photos, or a police report. Bring these to court.",
+    "logSplit": {
+      "note": "This looks like {n} separate times",
+      "detail": "Each one starts with a date. You can split them into separate incidents, so each time has its own date. Nothing is lost, and you can check each one afterward. You can also merge or delete any of them.",
+      "split": "Split into {n} incidents",
+      "keep": "Keep as one"
+    },
     "merge": "Merge with next",
     "delete": "Delete",
     "deleteQuestion": "Delete this incident?",
@@ -174,6 +184,7 @@
       "sex-grooming": "Contacted a child again and again to prepare them for sexual activity (sex grooming)"
     },
     "presentLabel": "Who was there?",
+    "presentHintRemote": "Anyone who saw it, heard it, or was on the call or chat. If no one else, you can leave this blank.",
     "presentHint": "List everyone who was there. The court's form asks you to include your own name if you were there.",
     "firsthandLabel": "Did you see or hear this yourself?",
     "firsthandOptions": {
@@ -209,7 +220,7 @@
   "review": {
     "heading": "Review your incidents",
     "notFiling": "This tool does not file your petition. To file, copy this summary into the court's online form, or print it.",
-    "order": "Here, incidents with a full date (day, month, and year) are shown first, from oldest to newest, and the others after. Your summary keeps the order of your list.",
+    "order": "Here, incidents with a date are shown from oldest to newest, and the others after. Your summary and the court form use the same order.",
     "summaryLabel": "Your summary",
     "copy": "Copy summary",
     "copied": "Copied.",
@@ -229,6 +240,7 @@
       "You sign and date the petition by hand. You sign under penalty of perjury that what you wrote is true."
     ],
     "formHarassment": "Because you checked only harassment: if your petition is based on harassment alone, the court must notify the person and hold a hearing before it can order anything.",
+    "notOnForm": "The court's form has no space for how it made you feel, proof you have, why you think this person could hurt you now, whether you told this person to stop, or your story. These show only in your summary above. You can copy or print the summary for the clerk or an advocate.",
     "formSource": "Based on the Indiana petition (PO-0100), its instructions (PO-0102), the Confidential Form (PO-0104), and the Notice of Exclusion (PNW-0102).",
     "formSexOffense": "Because you checked a sex offense: if the person was convicted and must register as a sex or violent offender for life, question 2 asks for the case number, the court and state, and the date of conviction.",
     "toForms": "Fill in the court forms"
@@ -289,8 +301,8 @@
   },
   "timeline": {
     "heading": "Timeline",
-    "dated": "With a full date",
-    "undated": "Without a full date",
+    "dated": "With a date",
+    "undated": "Without a date",
     "empty": "Incidents will show here once you add them.",
     "incident": "Incident {n}"
   },
@@ -303,6 +315,7 @@
     "added": "Added a new incident. You now have {count}.",
     "deleted": "Incident deleted. You now have {count}. Undo is available for a few seconds.",
     "merged": "Incidents merged. You now have {count}. Undo is available for a few seconds.",
+    "split": "Incident split. You now have {count}. You can merge or delete any of them.",
     "moved": "Incident moved to place {position} of {count}.",
     "undone": "Done. Your change was undone. You now have {count}.",
     "expanded": "Editing incident {n}.",
@@ -339,6 +352,10 @@
       "clerk": "The clerk fills this in",
       "reference": "Instructions"
     },
+    "infoNextHeading": "What you can do next",
+    "infoNext": "The court clerk's office can tell you where the court is and how to reach it. A lawyer can explain the papers to you. You can also start over to look at other situations.",
+    "petitionNext": "Nothing is filled in yet. Next, you will tell ReadyFile what happened. The court forms are made at the end, from your answers, and ReadyFile does not file them for you.",
+    "formNext": "Nothing is filled in yet. Next, you will answer questions about your case. ReadyFile fills in the court form from your answers. It does not file it for you.",
     "notFilledYet": "ReadyFile does not fill these forms in yet. The court clerk's office has them, and an advocate can help you with them for free.",
     "toPetition": "Continue to your petition",
     "toForm": "Continue to the form",
@@ -366,7 +383,9 @@
     "downloadIntro": "ReadyFile prints your answers on the court's official forms. The PDFs are made on this device, and nothing is sent anywhere.",
     "missingHeading": "Still blank",
     "missingIntro": "These are needed for the forms. You can still make the PDF and fill them in by hand.",
-    "complete": "Everything the forms need is filled in.",
+    "complete": "The required fields are filled in.",
+    "noOrders": "You have not asked the judge for any order yet (question 9). You can still choose one, or leave it as is.",
+    "notOnForm": "The court's form has no space for how it made you feel, proof you have, why you think this person could hurt you now, whether you told this person to stop, or your story. These show only in your summary. You can copy or print the summary for the clerk or an advocate.",
     "making": "Making your PDF...",
     "failed": "The PDF could not be made. Please try again.",
     "copies": "{copies} copies",
@@ -459,7 +478,24 @@
       "convictedLabel": "Was this person convicted of a sex crime against the child? (optional)"
     },
     "summary": {
-      "relationship": "How the person knows the child (question 2): {relationship}"
+      "relationship": "How the person knows the child (question 2): {relationship}",
+      "feeling": "How it made the child feel: {feeling}",
+      "threat": "Why I think this person could hurt the child now:",
+      "askedToStop": "The child or I told this person to stop contacting the child: {answer}",
+      "convicted": "The person was convicted of a sex crime against the child. If they must register for life, the order can last with no end date (question 2)."
+    },
+    "review": {
+      "notOnForm": "The court's form has no space for how it made the child feel, proof you have, why you think this person could hurt the child now, whether you or the child told this person to stop, or your story. These show only in your summary above. You can copy or print the summary for the clerk or an advocate.",
+      "formItems": [
+        "The petition (PO-0101): the court and the people in the case, other court cases, why you are filing in this county, the child's public mailing address, and what you are asking the judge to order.",
+        "The Confidential Form (PO-0104): what you know about the other person, private contact details, and other people to protect. Police use it to serve and enforce the order.",
+        "The Notice of Exclusion (PNW-0102), which keeps the Confidential Form private. ReadyFile fills it in from your other answers.",
+        "You sign and date the petition by hand. You sign under penalty of perjury that what you wrote is true."
+      ],
+      "formSource": "Based on the Indiana petition for a child (PO-0101), its instructions (PO-0103), the Confidential Form (PO-0104), and the Notice of Exclusion (PNW-0102)."
+    },
+    "forms": {
+      "notOnForm": "The court's form has no space for how it made the child feel, proof you have, why you think this person could hurt the child now, whether you or the child told this person to stop, or your story. These show only in your summary. You can copy or print the summary for the clerk or an advocate."
     }
   },
   "voice": {

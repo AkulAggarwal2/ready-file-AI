@@ -37,6 +37,16 @@ export function StoryStep() {
       <p>{c.intro}</p>
       <VoiceTypingNote />
 
+      {/* Only points back; the tool never splits her story into incidents itself. */}
+      {state.story.trim() !== '' && state.incidents.every((incident) => incident.description.trim() === '') && (
+        <div className="callout">
+          <p>{c.noIncidentNote}</p>
+          <button type="button" className="btn" onClick={() => dispatch({ type: 'goTo', step: 'incidents' })}>
+            {c.noIncidentButton}
+          </button>
+        </div>
+      )}
+
       <label htmlFor="story">{c.label}</label>
       <p id="story-hint" className="hint">
         {c.hint}
