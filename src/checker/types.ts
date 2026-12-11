@@ -131,7 +131,7 @@ export interface CheckInput {
   // rules about them never ask. Desk leaves out all but respondent.
   relationship?: Relationship | null;
   // Why she thinks the person could hurt her now. Every order needs a present,
-  // credible threat (Ind. Code § 34-26-5-9(f); S.H. v. D.W., Ind. 2020).
+  // credible threat (Ind. Code § 34-26-5-9(h); S.H. v. D.W., Ind. 2020).
   threat?: string;
   // Whether she told the person to stop contacting her (Maurer v. Cobb-Maurer).
   askedToStop?: YesNoUnknown;

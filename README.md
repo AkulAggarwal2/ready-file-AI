@@ -155,10 +155,10 @@ to that one. The 15-word limit in
 | Rule | Asks for | Source |
 | --- | --- | --- |
 | `stalking-two-incidents` | Stalking with fewer than 2 incidents | PO-0102 definition of stalking (two or more incidents) |
-| `harassment-repeated` | Harassment with fewer than 2 incidents | PO-0102, Ind. Code § 34-6-2-51.5 |
+| `harassment-repeated` | Harassment with fewer than 2 incidents | PO-0102, Ind. Code § 34-6-2.1-80 (formerly § 34-6-2-51.5) |
 | `dv-relationship` | Domestic violence when the person is not family or household | PO-0102; PO-0100 question 2 |
-| `present-threat` | Whether the person could hurt her now | IC 34-26-5-9(f); *S.H. v. D.W.* (Ind. 2020); *S.D. v. G.D.* (Ind. 2023) |
-| `asked-to-stop` | Whether she told the person to stop (stalking, harassment) | *Maurer v. Cobb-Maurer* (Ind. Ct. App. 2013); IC 35-45-10-3 |
+| `present-threat` | Whether the person could hurt her now | IC 34-26-5-9(h); *S.H. v. D.W.* (Ind. 2020) |
+| `asked-to-stop` | Whether she told the person to stop (stalking, harassment) | *Maurer v. Cobb-Maurer* (Ind. Ct. App. 2013); IC 35-45-10-3 (defining impermissible contact) |
 | `feeling-stalking` / `feeling-harassment` | How the incidents made her feel, including fear of being hurt | PO-0102 definitions; *H.R. v. M.R.* (Ind. Ct. App. 2025); *Maurer* |
 | `incident-missing-date` | An incident with no date | PO-0100 question 8; PO-0102 |
 | `incidents-out-of-order` | Full dates out of order in her list | PO-0100 question 8; PO-0102 |
