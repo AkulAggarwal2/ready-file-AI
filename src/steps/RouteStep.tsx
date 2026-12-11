@@ -138,6 +138,27 @@ function RouteResult({ outcome }: { outcome: RouteOutcome }) {
         </>
       )}
 
+      {outcome.flow === 'info' && (
+        <>
+          <h2 id="route-next-heading">{c.infoNextHeading}</h2>
+          <p>
+            <Glossed text={c.infoNext} />
+          </p>
+        </>
+      )}
+
+      {outcome.flow === 'petition' && (
+        <p className="note">
+          <Glossed text={c.petitionNext} />
+        </p>
+      )}
+
+      {outcome.flow === 'form' && (
+        <p className="note">
+          <Glossed text={c.formNext} />
+        </p>
+      )}
+
       {outcome.flow === 'forms' && <p className="note">
           <Glossed text={c.notFilledYet} />
         </p>}

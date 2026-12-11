@@ -1,10 +1,69 @@
+import { useState } from 'react';
 import { ACTS, CHILD_ACTS, isDateInFuture, YES_NO_UNKNOWN, type Act, type Firsthand } from '../checker';
-import { copyFor } from '../content';
-import { HOW_OPTIONS, type HowItHappened, type Incident, type IncidentDate } from '../organizer';
+import { copyFor, fill } from '../content';
+import { findLogEntries, HOW_OPTIONS, type HowItHappened, type Incident, type IncidentDate } from '../organizer';
+import { parseExactDate } from '../organizer/ManualExtractor';
 import { todayIso } from '../state/findings';
 import { useAppState } from '../state/AppStateProvider';
 import { useVariant } from '../state/useVariant';
 import { ChoiceHelp, Glossed } from '../ui/Term';
+
+/**
+ * A date we can read with confidence. 03/04/2026 could be March 4 or April 3, so
+ * a slash date with both numbers 12 or under (and different) is not guessed at.
+ */
+function readDate(typed: string): string | null {
+  const slash = typed.trim().match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
+  if (slash && +slash[1] <= 12 && +slash[2] <= 12 && slash[1] !== slash[2]) return null;
+  return parseExactDate(typed);
+}
+
+/**
+ * The date as she types it. A native date input drops anything but a full
+ * valid date, so this is a text box: a date we can read is saved as exact; words
+ * we can't read go to "About when" instead of being lost.
+ */
+function ExactDateInput({
+  id,
+  value,
+  describedBy,
+  invalid,
+  onExact,
+  onWords,
+}: {
+  id: string;
+  value: string;
+  describedBy: string | undefined;
+  invalid: boolean;
+  onExact: (value: string) => void;
+  onWords: (text: string) => void;
+}) {
+  const [typed, setTyped] = useState(value);
+  const c = copyFor(useVariant()).incident;
+  return (
+    <>
+      <p id={`${id}-hint`} className="hint">
+        {c.exactHint}
+      </p>
+      <input
+        id={id}
+        type="text"
+        autoComplete="off"
+        aria-invalid={invalid || undefined}
+        aria-describedby={[`${id}-hint`, describedBy].filter(Boolean).join(' ')}
+        value={typed}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          const iso = readDate(e.target.value);
+          if (iso || e.target.value.trim() === '') onExact(iso ?? '');
+        }}
+        onBlur={() => {
+          if (typed.trim() !== '' && !readDate(typed)) onWords(typed.trim());
+        }}
+      />
+    </>
+  );
+}
 
 const DATE_KINDS: IncidentDate['kind'][] = ['exact', 'approximate', 'unknown'];
 
@@ -33,6 +92,10 @@ export function IncidentFields({ incident }: { incident: Incident }) {
   const c = copy.incident;
   const acts: readonly Act[] = variant === 'child' ? CHILD_ACTS : ACTS;
 
+  const [dateMoved, setDateMoved] = useState(false);
+  const [keepAsOne, setKeepAsOne] = useState(false);
+  // Only offered; nothing is split unless she chooses it.
+  const logEntries = keepAsOne ? null : findLogEntries(incident.description);
   const update = (changes: Partial<Incident>) => dispatch({ type: 'updateIncident', id, changes });
   const today = todayIso();
   const inFuture = isDateInFuture(date, today);
@@ -49,7 +112,10 @@ export function IncidentFields({ incident }: { incident: Incident }) {
           <select
             id={dateKindId(id)}
             value={date.kind}
-            onChange={(e) => update({ date: changeDateKind(date, e.target.value as IncidentDate['kind']) })}
+            onChange={(e) => {
+              setDateMoved(false);
+              update({ date: changeDateKind(date, e.target.value as IncidentDate['kind']) });
+            }}
           >
             {DATE_KINDS.map((kind) => (
               <option key={kind} value={kind}>
@@ -61,15 +127,16 @@ export function IncidentFields({ incident }: { incident: Incident }) {
           {date.kind === 'exact' && (
             <>
               <label htmlFor={exactDateId(id)}>{c.exactLabel}</label>
-              <input
+              <ExactDateInput
                 id={exactDateId(id)}
-                type="date"
-                autoComplete="off"
-                max={today}
-                aria-invalid={inFuture || undefined}
-                aria-describedby={inFuture ? `${id}-date-future` : undefined}
                 value={date.value}
-                onChange={(e) => update({ date: { kind: 'exact', value: e.target.value } })}
+                invalid={inFuture}
+                describedBy={inFuture ? `${id}-date-future` : undefined}
+                onExact={(value) => update({ date: { kind: 'exact', value } })}
+                onWords={(text) => {
+                  setDateMoved(true);
+                  update({ date: { kind: 'approximate', text } });
+                }}
               />
               {inFuture && (
                 <p id={`${id}-date-future`} className="hint field-warning">
@@ -92,6 +159,7 @@ export function IncidentFields({ incident }: { incident: Incident }) {
                 value={date.text}
                 onChange={(e) => update({ date: { kind: 'approximate', text: e.target.value } })}
               />
+              {dateMoved && <p className="hint">{c.dateMovedNote}</p>}
             </>
           )}
         </div>
@@ -128,6 +196,26 @@ export function IncidentFields({ incident }: { incident: Incident }) {
         value={incident.description}
         onChange={(e) => update({ description: e.target.value })}
       />
+      {logEntries && (
+        <div className="callout" role="group" aria-label={fill(c.logSplit.note, { n: logEntries.length })}>
+          <p>
+            <strong>{fill(c.logSplit.note, { n: logEntries.length })}</strong>
+          </p>
+          <p>{c.logSplit.detail}</p>
+          <div className="button-row equal">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => dispatch({ type: 'splitIncident', id, entries: logEntries })}
+            >
+              {fill(c.logSplit.split, { n: logEntries.length })}
+            </button>
+            <button type="button" className="btn" onClick={() => setKeepAsOne(true)}>
+              {c.logSplit.keep}
+            </button>
+          </div>
+        </div>
+      )}
 
       <fieldset aria-describedby={`${id}-acts-hint`}>
         <legend>{c.actsLegend}</legend>
@@ -155,7 +243,7 @@ export function IncidentFields({ incident }: { incident: Incident }) {
         <div>
           <label htmlFor={presentId(id)}>{c.presentLabel}</label>
           <p id={`${id}-present-hint`} className="hint">
-            {c.presentHint}
+            {incident.how === 'online' || incident.how === 'phone-or-text' ? c.presentHintRemote : c.presentHint}
           </p>
           <textarea
             id={presentId(id)}

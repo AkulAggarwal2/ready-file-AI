@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { copy, fill } from '../content';
+import { copy, copyFor, fill } from '../content';
 import { courtForm } from '../forms';
 import {
   isShown,
@@ -14,7 +14,9 @@ import {
 import { currentOutcome } from '../forms/routing';
 import { childRole } from '../forms/variant';
 import { printable, unprintable } from '../pdf/printable';
+import { SafetyNote } from '../safety/SafetyNote';
 import { useAppState } from '../state/AppStateProvider';
+import { useVariant } from '../state/useVariant';
 import { StepHeading } from '../ui/StepHeading';
 import { ChoiceHelp, Glossed, LabelHelp } from '../ui/Term';
 
@@ -94,6 +96,7 @@ function SectionForm({ section, n, total }: { section: Section; n: number; total
   const earlier = useEarlier();
   const c = copy.forms;
   const form = courtForm(section.form);
+  const variant = useVariant();
   const questionnaire = useQuestionnaire();
   const visible = visibleAnswers(questionnaire, state.answers, earlier);
   const shown = section.fields.filter((field) => isShown(field, visible, earlier));
@@ -116,6 +119,9 @@ function SectionForm({ section, n, total }: { section: Section; n: number; total
       </p>
       <StepHeading>{section.title}</StepHeading>
       {n === 1 && <p className="hint">{c.intro}</p>}
+      {n === 1 && currentOutcome(state.route)?.flow === 'petition' && <p className="hint">{copyFor(variant).forms.notOnForm}</p>}
+      {/* A form in an existing case skips Start, so the note shows here, before the first field. */}
+      {n === 1 && currentOutcome(state.route)?.flow === 'form' && <SafetyNote />}
       {section.intro && (
         <p>
           <Glossed text={section.intro} />
@@ -432,6 +438,9 @@ function Download() {
       return [];
     }),
   );
+  // Question 9 is where she asks the judge for orders; none checked means the petition asks for nothing.
+  const reliefBoxes = questionnaire.sections.flatMap((section) => section.fields).filter((f) => f.type === 'checkbox' && f.id.startsWith('q9.'));
+  const noRelief = reliefBoxes.length > 0 && !reliefBoxes.some((f) => visible[f.id] === true);
   const printsIncidents = currentOutcome(state.route)?.flow === 'petition';
   const incidentsToCheck =
     printsIncidents &&
@@ -535,7 +544,10 @@ function Download() {
           </details>
         </section>
       ) : (
-        <p className="note">{c.complete}</p>
+        <>
+          <p className="note">{c.complete}</p>
+          {noRelief && <p className="note">{c.noOrders}</p>}
+        </>
       )}
 
       {(toCheck.length > 0 || incidentsToCheck) && (

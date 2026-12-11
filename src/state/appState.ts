@@ -2,7 +2,7 @@ import { CHILD_RELATIONSHIPS, RELATIONSHIPS, type Ground, type Relationship, typ
 import { copy, fill, type SafetyAnswer } from '../content';
 import type { Answer, Answers } from '../forms/questionnaire';
 import { currentOutcome, type RouteAnswer } from '../forms/routing';
-import { createIncident, mergeIncidents, type Incident, type IncidentFields } from '../organizer';
+import { createIncident, mergeIncidents, type Incident, type IncidentFields, type LogEntry } from '../organizer';
 
 // All state lives in memory only (section 8). Nothing here is ever written to
 // browser storage, cookies, or a server.
@@ -107,6 +107,8 @@ export type Action =
   | { type: 'setAnswer'; id: string; value: Answer }
   | { type: 'setFormSection'; index: number }
   | { type: 'begin'; grounds: Ground[]; relationship: Relationship | null }
+  // Keeps her Start answers when she leaves that screen without pressing its button.
+  | { type: 'setStartAnswers'; grounds: Ground[]; relationship: Relationship | null }
   | { type: 'goTo'; step: Step }
   | { type: 'setStory'; story: string }
   | { type: 'setPersonDetails'; changes: PersonDetails }
@@ -118,6 +120,7 @@ export type Action =
   | { type: 'addIncident' }
   | { type: 'deleteIncident'; id: string }
   | { type: 'mergeWithNext'; id: string }
+  | { type: 'splitIncident'; id: string; entries: LogEntry[] }
   | { type: 'moveIncident'; id: string; direction: 'up' | 'down' }
   | { type: 'reorderIncident'; id: string; toIndex: number }
   | { type: 'toggleIncident'; id: string }
@@ -201,6 +204,8 @@ export function reducer(state: AppState, action: Action): AppState {
         // Set only by "Add more", so she keeps the way back to her question.
         returnQuestion: state.returnQuestion,
       };
+    case 'setStartAnswers':
+      return { ...state, grounds: action.grounds, relationship: action.relationship };
     case 'goTo':
       return { ...state, step: action.step, returnTo: null, returnQuestion: null, undo: null };
     case 'backToQuestion':
@@ -285,6 +290,26 @@ export function reducer(state: AppState, action: Action): AppState {
           replaceId: first.id,
           focusId: action.id,
         },
+      };
+    }
+    case 'splitIncident': {
+      // The first entry stays in her incident, so its other answers stay with it.
+      // The rest are new incidents with only their own words and date.
+      const index = state.incidents.findIndex((incident) => incident.id === action.id);
+      if (index === -1 || action.entries.length < 2) return state;
+      const [first, ...rest] = action.entries;
+      const incidents = [...state.incidents];
+      incidents.splice(
+        index,
+        1,
+        { ...state.incidents[index], description: first.text, date: first.date },
+        ...rest.map((entry) => createIncident({ description: entry.text, date: entry.date })),
+      );
+      return {
+        ...state,
+        incidents,
+        focusTarget: headingId(action.id),
+        announcement: fill(copy.announce.split, { count: incidents.length }),
       };
     }
     case 'moveIncident': {

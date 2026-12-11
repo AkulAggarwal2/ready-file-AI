@@ -316,6 +316,7 @@
           "id": "q9.stayAway.place",
           "type": "text",
           "label": "Which place?",
+          "required": true,
           "hint": "Like residence, school, or place of employment",
           "showIf": {
             "field": "q9.stayAway",

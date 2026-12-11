@@ -11,3 +11,5 @@ export * from './incident';
 export type { IncidentExtractor } from './IncidentExtractor';
 export { LlmExtractor } from './LlmExtractor';
 export { ManualExtractor } from './ManualExtractor';
+export * from './incidentOrder';
+export * from './logEntries';

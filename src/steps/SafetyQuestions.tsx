@@ -1,6 +1,7 @@
 import { DEMO_MODE } from '../config';
-import { copy, fill, SAFETY_ANSWERS, safetyQuestions } from '../content';
+import { copy, fill, questionText, SAFETY_ANSWERS, safetyQuestions } from '../content';
 import { useAppState } from '../state/AppStateProvider';
+import { useVariant } from '../state/useVariant';
 
 /**
  * The optional safety questions from the Petition Review Flags design. Each one
@@ -10,6 +11,7 @@ import { useAppState } from '../state/AppStateProvider';
 export function SafetyQuestions() {
   const { state, dispatch } = useAppState();
   const c = copy.safety;
+  const variant = useVariant();
 
   return (
     <section className="safety-questions" aria-labelledby="safety-heading">
@@ -20,7 +22,7 @@ export function SafetyQuestions() {
         return (
           <fieldset key={q.id} className="card safety-question">
             <legend>
-              {q.question}
+              {questionText(q, variant)}
               {DEMO_MODE && !q.verified && <span className="badge badge-dev">{fill(c.unverified, { id: q.id })}</span>}
             </legend>
             <div className="choice-row">
@@ -40,7 +42,7 @@ export function SafetyQuestions() {
                 <button
                   type="button"
                   className="btn"
-                  aria-label={`${c.clear}: ${q.question}`}
+                  aria-label={`${c.clear}: ${questionText(q, variant)}`}
                   onClick={(e) => {
                     // This button goes away once the answer is cleared, so keep her
                     // place by moving focus to the question's first choice.

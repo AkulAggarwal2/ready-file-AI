@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import { createPortal } from 'react-dom';
 import { copy, fill } from '../content';
 import { glossaryEntry, splitTerms } from '../glossary';
+import { markEscapeHandled } from './escapeHandled';
 
 const SHOW_DELAY = 300;
 const HIDE_DELAY = 150;
@@ -94,7 +95,9 @@ export function Term({ id, children }: TermProps) {
       target instanceof Node && (button.current?.contains(target) || el.contains(target));
 
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') hide();
+      if (event.key !== 'Escape') return;
+      markEscapeHandled(event);
+      hide();
     }
     // A tap or click anywhere else closes it, and so does moving focus away.
     function onOutside(event: Event) {

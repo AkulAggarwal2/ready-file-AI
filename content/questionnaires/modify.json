@@ -182,7 +182,8 @@
         {
           "id": "q9.grooming",
           "type": "checkbox",
-          "label": "Order the person not to contact the child again and again to prepare them for sexual activity (sex grooming)"
+          "label": "Order the person not to contact the child again and again to prepare them for sexual activity (sex grooming)",
+          "hint": "Only if your order protects a child. Leave this blank if it does not."
         },
         {
           "id": "q9.noContact",
@@ -198,6 +199,7 @@
           "id": "q9.stayAway.place",
           "type": "text",
           "label": "Which place?",
+          "required": true,
           "hint": "Like residence, school, or place of employment",
           "showIf": {
             "field": "q9.stayAway",
