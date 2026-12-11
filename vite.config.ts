@@ -114,6 +114,19 @@ const voiceLab: Plugin = {
   },
 };
 
+// vercel.json sends "/" to the About page in production; the dev server needs
+// the same rule so local runs also open on the landing page first.
+const landingFirst: Plugin = {
+  name: 'landing-first',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url === '/' || req.url?.startsWith('/?')) req.url = '/about.html' + req.url.slice(1);
+      next();
+    });
+  },
+};
+
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, import.meta.dirname, 'VITE_');
   // Whisper is on in development and demo builds, or when asked for
@@ -121,7 +134,7 @@ export default defineConfig(({ command, mode }) => {
   // no model, no runtime (src/voice/whisper/disabled.ts stands in).
   const whisper = command === 'serve' || env.VITE_DEMO_MODE === 'true' || env.VITE_ENABLE_WHISPER === 'true';
   return {
-    plugins: [react(), contentSecurityPolicy(whisper), voiceLab, ...(command === 'build' && whisper ? [copyWhisper] : [])],
+    plugins: [react(), contentSecurityPolicy(whisper), voiceLab, landingFirst, ...(command === 'build' && whisper ? [copyWhisper] : [])],
     resolve: {
       alias: whisper
         ? []
